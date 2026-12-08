@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Takar Pangan 10•21 pindah ke takarpangan.web.app</title>
+<style>
+  :root { color-scheme: light dark; --latar: #f3f5f7; --kartu: #ffffff; --teks: #1b2330; --redup: #5b6675; --aksen: #0b6bcb; --tanda: rgba(240, 160, 0, .16); }
+  @media (prefers-color-scheme: dark) { :root { --latar: #0f141b; --kartu: #18202a; --teks: #e7ecf2; --redup: #a3afbd; --aksen: #3d8fe0; --tanda: rgba(240, 160, 0, .22); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px;
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--latar); color: var(--teks); }
+  main { width: 100%; max-width: 460px; padding: 28px 24px; border-radius: 16px; background: var(--kartu); box-shadow: 0 8px 28px rgba(0, 0, 0, .08); }
+  h1 { font-size: 1.25rem; line-height: 1.35; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .alamat { font-weight: 700; }
+  .tombol { display: inline-block; margin: 6px 8px 0 0; padding: 12px 18px; border-radius: 10px; background: var(--aksen); color: #fff; text-decoration: none; font-weight: 600; }
+  .tombol.kedua { background: transparent; color: var(--aksen); border: 1px solid var(--aksen); }
+  .kecil { margin-top: 14px; font-size: .875rem; color: var(--redup); }
+  .penting { padding: 10px 12px; border-radius: 10px; background: var(--tanda); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Takar Pangan 10•21 sudah pindah alamat</h1>
+  <p>Alamat ini tidak dipakai lagi. Takar Pangan sekarang ada di <span class="alamat">takarpangan.web.app</span>.
+     Akun, data, dan riwayat tetap sama; cukup masuk lagi dengan akun Google yang biasa dipakai.</p>
+  <p id="pindahan" class="penting" hidden></p>
+  <a id="tautan" class="tombol" href="https://takarpangan.web.app/">Buka alamat baru</a>
+  <a id="cadangan" class="tombol kedua" href="#" hidden>Unduh cadangan</a>
+  <p id="ket" class="kecil">Anda akan diarahkan otomatis.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var BARU = "https://takarpangan.web.app";
+  var ANTREAN = { harga: "antrean_harga_v1", kunjungan: "antrean_kunjungan_v1" };
+  var BATAS_TAUTAN = 200000; // panjang tautan yang aman dibuka di semua browser
+
+  // Situs GitHub Pages proyek berada di bawah /nama-repo/; alamat Firebase langsung di akar.
+  var dasar = /\.github\.io$/.test(location.hostname) ? "/" + location.pathname.split("/")[1] : "";
+  var jalur = location.pathname.slice(dasar.length) || "/";
+  if (jalur === "/index.html" || jalur === "/404.html") jalur = "/";
+  var tujuan = BARU + jalur + location.search + location.hash;
+
+  function baca(kunci) {
+    try { var v = JSON.parse(localStorage.getItem(kunci)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  // Harga dan kunjungan dari halaman Catat Harga yang belum sampai ke sistem.
+  function tertunda(kunci) {
+    return baca(kunci).filter(function (b) { return b && b.id_klien && !b._dikirim && !b._dipindahkan; });
+  }
+  function keBase64Url(teks) {
+    var bita = new TextEncoder().encode(teks), s = "";
+    for (var i = 0; i < bita.length; i += 0x8000) s += String.fromCharCode.apply(null, bita.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  // Hanya ditandai, tidak dihapus: data tetap ada di perangkat ini bila alamat lama suatu saat dinyalakan lagi.
+  function tandai(kunci, id, waktu) {
+    var semua = baca(kunci);
+    semua.forEach(function (b) { if (b && id[b.id_klien]) b._dipindahkan = waktu; });
+    try { localStorage.setItem(kunci, JSON.stringify(semua)); } catch (e) { /* tetap lanjut */ }
+  }
+  function bersih(b) {
+    var o = {};
+    Object.keys(b).forEach(function (k) { if (k !== "_dipindahkan" && k !== "_galat") o[k] = b[k]; });
+    return o;
+  }
+
+  var harga = tertunda(ANTREAN.harga), kunjungan = tertunda(ANTREAN.kunjungan);
+  var jeda = 0;
+  if (harga.length || kunjungan.length) {
+    var muatan = JSON.stringify({ harga: harga.map(bersih), kunjungan: kunjungan.map(bersih) });
+    var kode = keBase64Url(muatan);
+    var info = document.getElementById("pindahan");
+    var rincian = [harga.length ? harga.length + " harga" : "", kunjungan.length ? kunjungan.length + " catatan kunjungan" : ""]
+      .filter(Boolean).join(" dan ");
+    info.hidden = false;
+    if (kode.length > BATAS_TAUTAN) {
+      // Terlalu banyak untuk dibawa lewat tautan: jangan alihkan, supaya data tidak tertinggal tanpa disadari.
+      info.textContent = "Di perangkat ini masih ada " + rincian + " yang belum terkirim, terlalu banyak untuk dipindahkan " +
+        "otomatis. Tekan Unduh cadangan, lalu kirim berkasnya ke admin Takar Pangan.";
+      var unduh = document.getElementById("cadangan");
+      unduh.hidden = false;
+      unduh.download = "takar-pangan-belum-terkirim.json";
+      unduh.href = URL.createObjectURL(new Blob([muatan], { type: "application/json" }));
+      document.getElementById("ket").textContent = "Pengalihan otomatis dihentikan supaya data ini tidak tertinggal.";
+      document.getElementById("tautan").href = tujuan;
+      return;
+    }
+    var waktu = new Date().toISOString(), id = {};
+    harga.concat(kunjungan).forEach(function (b) { id[b.id_klien] = true; });
+    tandai(ANTREAN.harga, id, waktu);
+    tandai(ANTREAN.kunjungan, id, waktu);
+    info.textContent = "Di perangkat ini ada " + rincian + " yang belum terkirim. Data itu dibawa ke alamat baru " +
+      "dan dikirim otomatis setelah Anda masuk.";
+    tujuan = BARU + "/input.html#pindahan=" + kode;
+    jeda = 3000;
+  }
+  document.getElementById("tautan").href = tujuan;
+  setTimeout(function () { location.replace(tujuan); }, jeda);
+})();
+</script>
+</body>
+</html>
