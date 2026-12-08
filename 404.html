@@ -36,6 +36,7 @@
   "use strict";
   var BARU = "https://takarpangan.web.app";
   var ANTREAN = { harga: "antrean_harga_v1", kunjungan: "antrean_kunjungan_v1" };
+  var DIBAWA = "pindahan_dibawa_v1"; // catatan halaman ini: id yang sudah pernah dibawa (hanya untuk pesan dan jeda)
   var BATAS_TAUTAN = 200000; // panjang tautan yang aman dibuka di semua browser
 
   // Situs GitHub Pages proyek berada di bawah /nama-repo/; alamat Firebase langsung di akar.
@@ -44,23 +45,21 @@
   if (jalur === "/index.html" || jalur === "/404.html") jalur = "/";
   var tujuan = BARU + jalur + location.search + location.hash;
 
-  function baca(kunci) {
-    try { var v = JSON.parse(localStorage.getItem(kunci)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  function baca(kunci, awal) {
+    try { var v = JSON.parse(localStorage.getItem(kunci)); return v === null ? awal : v; } catch (e) { return awal; }
   }
-  // Harga dan kunjungan dari halaman Catat Harga yang belum sampai ke sistem.
+  // Harga dan kunjungan dari halaman Catat Harga yang belum tercatat terkirim dari perangkat ini. Antrean itu hanya
+  // dibaca, tidak pernah diubah atau dihapus. Semuanya dibawa setiap kali alamat lama dibuka, jadi pemindahan yang
+  // sempat terputus (aplikasi ditutup, halaman dimuat ulang) terulang sendiri; alamat baru melewati yang sudah pernah
+  // diterima, dan sistem tidak mencatat kiriman ulang dua kali (ID dokumen = id_klien).
   function tertunda(kunci) {
-    return baca(kunci).filter(function (b) { return b && b.id_klien && !b._dikirim && !b._dipindahkan; });
+    var v = baca(kunci, []);
+    return (Array.isArray(v) ? v : []).filter(function (b) { return b && b.id_klien && !b._dikirim; });
   }
   function keBase64Url(teks) {
     var bita = new TextEncoder().encode(teks), s = "";
     for (var i = 0; i < bita.length; i += 0x8000) s += String.fromCharCode.apply(null, bita.subarray(i, i + 0x8000));
     return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  }
-  // Hanya ditandai, tidak dihapus: data tetap ada di perangkat ini bila alamat lama suatu saat dinyalakan lagi.
-  function tandai(kunci, id, waktu) {
-    var semua = baca(kunci);
-    semua.forEach(function (b) { if (b && id[b.id_klien]) b._dipindahkan = waktu; });
-    try { localStorage.setItem(kunci, JSON.stringify(semua)); } catch (e) { /* tetap lanjut */ }
   }
   function bersih(b) {
     var o = {};
@@ -69,15 +68,15 @@
   }
 
   var harga = tertunda(ANTREAN.harga), kunjungan = tertunda(ANTREAN.kunjungan);
-  var jeda = 0;
+  var jeda = 0, catat = null;
   if (harga.length || kunjungan.length) {
     var muatan = JSON.stringify({ harga: harga.map(bersih), kunjungan: kunjungan.map(bersih) });
     var kode = keBase64Url(muatan);
     var info = document.getElementById("pindahan");
     var rincian = [harga.length ? harga.length + " harga" : "", kunjungan.length ? kunjungan.length + " catatan kunjungan" : ""]
       .filter(Boolean).join(" dan ");
-    info.hidden = false;
     if (kode.length > BATAS_TAUTAN) {
+      info.hidden = false;
       // Terlalu banyak untuk dibawa lewat tautan: jangan alihkan, supaya data tidak tertinggal tanpa disadari.
       info.textContent = "Di perangkat ini masih ada " + rincian + " yang belum terkirim, terlalu banyak untuk dipindahkan " +
         "otomatis. Tekan Unduh cadangan, lalu kirim berkasnya ke admin Takar Pangan.";
@@ -89,17 +88,28 @@
       document.getElementById("tautan").href = tujuan;
       return;
     }
-    var waktu = new Date().toISOString(), id = {};
-    harga.concat(kunjungan).forEach(function (b) { id[b.id_klien] = true; });
-    tandai(ANTREAN.harga, id, waktu);
-    tandai(ANTREAN.kunjungan, id, waktu);
-    info.textContent = "Di perangkat ini ada " + rincian + " yang belum terkirim. Data itu dibawa ke alamat baru " +
-      "dan dikirim otomatis setelah Anda masuk.";
     tujuan = BARU + "/input.html#pindahan=" + kode;
-    jeda = 3000;
+    // Pesan dan jeda hanya saat ada catatan yang belum pernah dibawa; sesudahnya langsung dialihkan (data tetap dibawa).
+    var dibawa = baca(DIBAWA, {});
+    if (!dibawa || typeof dibawa !== "object" || Array.isArray(dibawa)) dibawa = {};
+    var belumPernah = harga.concat(kunjungan).filter(function (b) { return !dibawa[b.id_klien]; });
+    if (belumPernah.length) {
+      info.hidden = false;
+      info.textContent = "Di perangkat ini ada " + rincian + " yang belum terkirim. Data itu dibawa ke alamat baru " +
+        "dan dikirim otomatis setelah Anda masuk.";
+      jeda = 3000;
+      catat = function () {
+        var waktu = new Date().toISOString();
+        belumPernah.forEach(function (b) { dibawa[b.id_klien] = waktu; });
+        try { localStorage.setItem(DIBAWA, JSON.stringify(dibawa)); } catch (e) { /* hanya memengaruhi pesan */ }
+      };
+    }
   }
   document.getElementById("tautan").href = tujuan;
-  setTimeout(function () { location.replace(tujuan); }, jeda);
+  setTimeout(function () {
+    if (catat) catat();
+    location.replace(tujuan);
+  }, jeda);
 })();
 </script>
 </body>
