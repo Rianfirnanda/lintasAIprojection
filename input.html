@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catat Harga · Takar Pangan 10•21</title>
+  <meta name="description" content="Catat harga pasar, tetap bisa dipakai tanpa internet, untuk petugas BPS di wilayah yang sulit sinyal.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Takar Pangan 10•21">
+  <meta property="og:title" content="Catat Harga · Takar Pangan 10•21">
+  <meta property="og:description" content="Catat harga pasar, tetap bisa dipakai tanpa internet, untuk petugas BPS di wilayah yang sulit sinyal.">
+  <meta property="og:image" content="assets/ikon-512.png">
+  <meta name="theme-color" content="#09121f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/ikon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/tema-awal.js"></script>
+</head>
+<body>
+<main class="utama">
+  <div class="judul-halaman">
+    <div>
+      <h1>Catat Harga</h1>
+      <p id="ket-halaman">Bisa dipakai tanpa internet. Data tersimpan di perangkat sampai Anda kirim.</p>
+    </div>
+    <span class="status-koneksi" id="status-koneksi"></span>
+  </div>
+
+  <div class="pesan peringatan" style="margin-bottom:14px">
+    Jangan catat nama, NIK, nomor HP, atau alamat pedagang. Pakai kode anonim seperti R1 atau R2.
+  </div>
+
+  <div class="ind-baris" id="kpi"></div>
+
+  <section class="kartu">
+    <form id="form-kepala" class="form-grid">
+      <label>Tanggal pencatatan<input type="date" id="tanggal" required></label>
+      <label>Pasar<select id="pasar" required></select></label>
+      <label>Kode petugas<input type="text" id="petugas" placeholder="mis. PTG01" required autocomplete="off"></label>
+      <label>Kode pedagang (anonim)<input type="text" id="responden" placeholder="mis. R1" autocomplete="off"></label>
+      <label>Sumber<select id="sumber"><option value="PSR-ENUM">PSR-ENUM: pencatatan petugas pasar</option><option value="BPS-HRG">BPS-HRG: survei harga BPS</option><option value="PMD-DISDAG">PMD-DISDAG: Dinas Perdagangan</option></select></label>
+    </form>
+  </section>
+
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <div><h2>Harga hari ini</h2><p>Isi harga eceran. Kosongkan yang tidak dijual. Kami beri tanda kalau harganya tidak wajar.</p></div>
+    </div>
+    <div class="gulir-tabel">
+      <table class="tabel-input" id="tabel-input"><thead><tr><th>Varian</th><th>Harga (Rp)</th><th>Satuan</th><th>Catatan</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="baris-kontrol" style="margin-top:12px">
+      <button class="tombol utama-aksi" id="simpan" type="button">Simpan</button>
+      <button class="tombol" id="bersihkan" type="button">Kosongkan formulir</button>
+      <span class="meta-kecil" id="hasil-simpan" role="status"></span>
+    </div>
+  </section>
+
+  <section class="kartu" id="kartu-kunjungan" hidden>
+    <div class="kartu-kepala">
+      <div><h2>Pedagang tidak bisa diwawancarai?</h2>
+        <p>Catat juga kunjungan yang gagal. Gunanya mengukur seberapa banyak pedagang bersedia memberi harga, bukan menilai petugas.</p></div>
+    </div>
+    <div class="form-grid">
+      <label>Kode pedagang (anonim)<input type="text" id="kj-responden" placeholder="mis. R3" autocomplete="off" maxlength="60"></label>
+      <label>Yang terjadi<select id="kj-status">
+        <option value="menolak">Pedagang menolak</option>
+        <option value="tidak_ada">Pedagang tidak ada di tempat</option>
+        <option value="tutup">Kios atau lapak tutup</option></select></label>
+      <label id="kj-alasan-label">Alasan menolak<select id="kj-alasan">
+        <option value="takut_pajak">Takut dipakai untuk pajak atau sidak</option>
+        <option value="sibuk">Sedang sibuk melayani pembeli</option>
+        <option value="tidak_percaya">Tidak percaya atau tidak mau ditanya</option>
+        <option value="lainnya">Lainnya</option></select></label>
+    </div>
+    <div class="baris-kontrol" style="margin-top:12px">
+      <button class="tombol" id="kj-simpan" type="button">Catat kunjungan</button>
+      <span class="meta-kecil" id="kj-hasil" role="status"></span>
+    </div>
+  </section>
+
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <div><h2 id="judul-antrean">Menunggu dikirim</h2><p id="info-antrean"></p></div>
+      <div class="baris-kontrol">
+        <button class="tombol utama-aksi" id="kirim" type="button" hidden>Kirim sekarang</button>
+        <button class="tombol utama-aksi" id="unduh" type="button">Unduh CSV</button>
+        <button class="tombol" id="bagikan" type="button">Bagikan</button>
+        <button class="tombol" id="hapus-terkirim" type="button">Bersihkan yang terkirim</button>
+      </div>
+    </div>
+    <div id="pesan-kirim" role="status"></div>
+    <div class="gulir-tabel" style="max-height:360px"><table id="tabel-antrean"><thead><tr><th>Tanggal</th><th>Pasar</th><th>Varian</th><th class="angka">Harga</th><th>Satuan</th><th>Dikirim</th></tr></thead><tbody></tbody></table></div>
+    <details style="margin-top:12px" id="cara-kirim"><summary>Cara mengirim ke sistem</summary>
+      <ol class="langkah-daftar">
+        <li>Tekan <strong>Unduh CSV</strong>, atau <strong>Bagikan</strong> ke operator lewat WhatsApp atau email.</li>
+        <li>Operator mengunggah berkasnya di <a id="tautan-unggah" href="#">halaman unggah</a>, lalu menekan <em>Commit changes</em>.</li>
+        <li>Sistem memeriksa data dan memperbarui dashboard dalam beberapa menit.</li>
+        <li>Setelah operator memastikan data masuk, tekan <strong>Bersihkan yang terkirim</strong>.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script type="module">
+import { ind } from "./assets/peran.js";
+import { pasangKerangka, muatJSON, esc, rp, tgl, keCSV, unduhTeks } from "./assets/app.js";
+import { sesi } from "./assets/akses.js";
+
+const KUNCI_ANTREAN = "antrean_harga_v1";
+const KUNCI_DRAF = "draf_input_v1";
+const SATUAN = { kg: ["kg", "ons", "gram"], liter: ["liter", "ml"] };
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+const meta = await pasangKerangka("input.html").catch(() => null);
+if (meta?.url_repo) document.getElementById("tautan-unggah").href = `${meta.url_repo}/upload/main/data/masuk/harga`;
+// Dengan login Google (Firebase), harga langsung dikirim ke sistem dari halaman ini. Tanpa itu, lewat berkas CSV.
+const langsung = meta ? meta.login === "firebase" : sesi()?.sumber === "firebase";
+const kiriman = langsung ? await import("./assets/kiriman.js") : null;
+if (langsung) {
+  document.getElementById("ket-halaman").textContent = "Bisa dipakai tanpa internet. Harga dikirim otomatis begitu ada sinyal.";
+  document.getElementById("judul-antrean").textContent = "Pengiriman";
+  document.getElementById("kirim").hidden = false;
+  document.getElementById("simpan").textContent = "Simpan dan kirim";
+  const unduh = document.getElementById("unduh");
+  unduh.classList.remove("utama-aksi");
+  unduh.textContent = "Unduh cadangan CSV";
+  document.getElementById("bagikan").hidden = true;
+  document.getElementById("cara-kirim").innerHTML = `<summary>Cara kerja pengiriman</summary>
+    <ol class="langkah-daftar">
+      <li>Tekan <strong>Simpan dan kirim</strong>. Harga disimpan di HP dulu, lalu langsung dikirim ke sistem.</li>
+      <li>Kalau tidak ada sinyal, harga tetap aman di HP. Begitu ada sinyal, halaman ini mengirimnya sendiri. Bisa juga tekan <strong>Kirim sekarang</strong>.</li>
+      <li>Kolom <strong>Dikirim</strong> berubah menjadi <em>ya</em> setelah sistem menerimanya. <span id="ket-proses"></span></li>
+      <li>Kalau HP akan direset atau diganti, tekan <strong>Unduh cadangan CSV</strong> dulu untuk baris yang belum terkirim.</li>
+    </ol>`;
+}
+
+function baca(kunci, awal) {
+  try { return JSON.parse(localStorage.getItem(kunci)) ?? awal; } catch { return awal; }
+}
+function tulis(kunci, nilai) {
+  try { localStorage.setItem(kunci, JSON.stringify(nilai)); return true; } catch { return false; }
+}
+
+function statusKoneksi() {
+  document.getElementById("status-koneksi").innerHTML = navigator.onLine
+    ? '<span class="lencana baik">Ada internet</span>' : '<span class="lencana rendah">Tanpa internet, data tetap aman di perangkat</span>';
+}
+window.addEventListener("online", statusKoneksi);
+window.addEventListener("offline", statusKoneksi);
+statusKoneksi();
+
+let master;
+try {
+  master = await muatJSON("master.json");
+} catch (e) {
+  document.querySelector("main").insertAdjacentHTML("afterbegin",
+    `<div class="pesan galat">Data pasar dan varian belum tersimpan di perangkat ini. Buka halaman ini sekali saat ada internet. (${esc(e.message)})</div>`);
+  throw e;
+}
+const varianAktif = master.varian.filter((v) => v.aktif);
+const namaPasar = Object.fromEntries(master.pasar.map((p) => [p.kode, p.nama]));
+const namaVarian = Object.fromEntries(master.varian.map((v) => [v.kode, v.nama]));
+
+const hariIni = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+document.getElementById("tanggal").value = hariIni();
+document.getElementById("tanggal").max = hariIni();
+document.getElementById("pasar").innerHTML = master.pasar.filter((p) => p.aktif).map((p) =>
+  `<option value="${esc(p.kode)}">${esc(p.nama)}${p.blank_spot ? " (blank spot)" : ""}</option>`).join("");
+
+const tbody = document.querySelector("#tabel-input tbody");
+tbody.innerHTML = varianAktif.map((v) => `<tr data-kode="${esc(v.kode)}">
+  <td>${esc(v.nama)}<div class="peringatan-harga" aria-live="polite"></div></td>
+  <td><input type="text" inputmode="numeric" aria-label="Harga ${esc(v.nama)}" autocomplete="off"></td>
+  <td><select aria-label="Satuan">${(SATUAN[v.satuan] || [v.satuan]).map((s) => `<option>${esc(s)}</option>`).join("")}</select></td>
+  <td><input type="text" aria-label="Catatan" style="width:160px;text-align:left" autocomplete="off"></td></tr>`).join("");
+
+const FAKTOR = { ons: 10, gram: 1000, ml: 1000 };
+function angkaHarga(teks) {
+  const t = String(teks).replace(/[^0-9]/g, "");
+  return t ? Number(t) : null;
+}
+function periksa(tr) {
+  const v = varianAktif.find((x) => x.kode === tr.dataset.kode);
+  const [inpHarga, sel] = [tr.querySelector("input"), tr.querySelector("select")];
+  const h = angkaHarga(inpHarga.value);
+  const pesan = tr.querySelector(".peringatan-harga");
+  if (h === null) { pesan.textContent = ""; return; }
+  const dasar = h * (FAKTOR[sel.value] || 1);
+  pesan.textContent = dasar < v.batas_bawah || dasar > v.batas_atas
+    ? `Di luar batas wajar (${rp(v.batas_bawah)}–${rp(v.batas_atas)}/${v.satuan}). Periksa kembali; tetap boleh disimpan.` : "";
+}
+function simpanDraf() {
+  const draf = { kepala: {}, harga: {} };
+  ["tanggal", "pasar", "petugas", "responden", "sumber"].forEach((id) => { draf.kepala[id] = document.getElementById(id).value; });
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    const [h, c] = tr.querySelectorAll("input");
+    if (h.value || c.value) draf.harga[tr.dataset.kode] = { h: h.value, s: tr.querySelector("select").value, c: c.value };
+  });
+  tulis(KUNCI_DRAF, draf);
+}
+function pulihkanDraf() {
+  const draf = baca(KUNCI_DRAF, null);
+  if (!draf) return;
+  Object.entries(draf.kepala || {}).forEach(([id, v]) => { if (v && id !== "tanggal") document.getElementById(id).value = v; });
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    const d = draf.harga?.[tr.dataset.kode];
+    if (!d) return;
+    const [h, c] = tr.querySelectorAll("input");
+    h.value = d.h; c.value = d.c; tr.querySelector("select").value = d.s;
+    periksa(tr);
+  });
+}
+tbody.addEventListener("input", (e) => { periksa(e.target.closest("tr")); simpanDraf(); });
+tbody.addEventListener("change", (e) => { periksa(e.target.closest("tr")); simpanDraf(); });
+document.getElementById("form-kepala").addEventListener("input", simpanDraf);
+pulihkanDraf();
+
+function waktuLokal() {
+  const d = new Date();
+  const off = -d.getTimezoneOffset();
+  const z = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${hariIni()}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}${off >= 0 ? "+" : "-"}${z(off / 60)}:${z(off % 60)}`;
+}
+function uuid() {
+  return crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+document.getElementById("simpan").addEventListener("click", () => {
+  const hasil = document.getElementById("hasil-simpan");
+  const kepala = Object.fromEntries(["tanggal", "pasar", "petugas", "responden", "sumber"].map((id) => [id, document.getElementById(id).value.trim()]));
+  if (!kepala.tanggal || !kepala.pasar || !kepala.petugas) {
+    hasil.textContent = "Lengkapi tanggal, pasar, dan kode petugas.";
+    return;
+  }
+  const baru = [];
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    const [inpHarga, inpCatatan] = tr.querySelectorAll("input");
+    const h = angkaHarga(inpHarga.value);
+    if (h === null) return;
+    baru.push({
+      tanggal: kepala.tanggal, kode_pasar: kepala.pasar, kode_varian: tr.dataset.kode, harga: h,
+      satuan: tr.querySelector("select").value, kode_sumber: kepala.sumber, petugas: kepala.petugas.toUpperCase(),
+      responden: kepala.responden.toUpperCase(), id_klien: uuid(), waktu_input: waktuLokal(),
+      catatan: inpCatatan.value.trim(), _dikirim: false,
+    });
+  });
+  if (!baru.length) { hasil.textContent = "Belum ada harga yang diisi."; return; }
+  const antrean = baca(KUNCI_ANTREAN, []);
+  if (!tulis(KUNCI_ANTREAN, antrean.concat(baru))) {
+    hasil.textContent = "Gagal menyimpan di perangkat (penyimpanan penuh/diblokir). Segera unduh CSV.";
+    return;
+  }
+  hasil.textContent = langsung ? `${baru.length} harga disimpan di HP. Mengirim…` : `${baru.length} harga disimpan ke antrean.`;
+  tbody.querySelectorAll("input").forEach((i) => { i.value = ""; });
+  tbody.querySelectorAll(".peringatan-harga").forEach((p) => { p.textContent = ""; });
+  simpanDraf();
+  renderAntrean();
+  if (langsung) kirimAntrean().then((r) => { if (r) hasil.textContent = r; });
+});
+document.getElementById("bersihkan").addEventListener("click", () => {
+  tbody.querySelectorAll("input").forEach((i) => { i.value = ""; });
+  tbody.querySelectorAll(".peringatan-harga").forEach((p) => { p.textContent = ""; });
+  simpanDraf();
+});
+
+const KOLOM = ["tanggal", "kode_pasar", "kode_varian", "harga", "satuan", "kode_sumber", "petugas", "responden", "id_klien", "waktu_input", "catatan"];
+function berkasCSV() {
+  const belum = baca(KUNCI_ANTREAN, []).filter((b) => !b._dikirim);
+  const pasar = [...new Set(belum.map((b) => b.kode_pasar))].join("-") || "kosong";
+  const cap = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+  return { belum, nama: `harga_${pasar}_${cap}.csv`, isi: keCSV(KOLOM, belum) };
+}
+function tandaiTerkirim() {
+  tulis(KUNCI_ANTREAN, baca(KUNCI_ANTREAN, []).map((b) => ({ ...b, _dikirim: true })));
+  renderAntrean();
+}
+document.getElementById("unduh").addEventListener("click", () => {
+  const { belum, nama, isi } = berkasCSV();
+  if (!belum.length) return;
+  unduhTeks(nama, isi);
+  if (!langsung) tandaiTerkirim(); // dengan kirim langsung, berkas ini hanya cadangan
+});
+document.getElementById("bagikan").addEventListener("click", async () => {
+  const { belum, nama, isi } = berkasCSV();
+  if (!belum.length) return;
+  const berkas = new File([isi], nama, { type: "text/csv" });
+  if (navigator.canShare?.({ files: [berkas] })) {
+    try {
+      await navigator.share({ files: [berkas], title: nama, text: "Data harga pasar untuk diunggah ke data/masuk/harga" });
+      tandaiTerkirim();
+    } catch { /* dibatalkan */ }
+  } else {
+    unduhTeks(nama, isi);
+    tandaiTerkirim();
+  }
+});
+/* ---------- kirim langsung ke sistem (Firebase) */
+let sedangKirim = false;
+function tampilPesanKirim(jenis, teks) {
+  document.getElementById("pesan-kirim").innerHTML = teks ? `<div class="pesan ${jenis}" style="margin-bottom:10px">${esc(teks)}</div>` : "";
+}
+/** Kirim semua baris yang belum terkirim. Mengembalikan kalimat hasil (atau "" bila tidak ada yang dikirim). */
+async function kirimAntrean({ diam = false } = {}) {
+  if (!kiriman || sedangKirim) return "";
+  const belum = baca(KUNCI_ANTREAN, []).filter((b) => !b._dikirim);
+  if (!belum.length) return "";
+  if (!navigator.onLine) {
+    const t = `${belum.length} harga menunggu sinyal. Akan dikirim otomatis.`;
+    if (!diam) tampilPesanKirim("peringatan", t);
+    return t;
+  }
+  sedangKirim = true;
+  const tombol = document.getElementById("kirim");
+  tombol.disabled = true;
+  tombol.textContent = "Mengirim…";
+  try {
+    const { terkirim, gagal } = await kiriman.kirimHarga(belum);
+    const ok = new Set(terkirim.map((b) => b.id_klien));
+    const salah = new Map(gagal.map((g) => [g.item.id_klien, g.pesan]));
+    // Baca ulang antrean: bisa saja ada baris baru disimpan selama pengiriman berjalan.
+    tulis(KUNCI_ANTREAN, baca(KUNCI_ANTREAN, []).map((b) => (ok.has(b.id_klien) ? { ...b, _dikirim: true, _galat: undefined }
+      : salah.has(b.id_klien) ? { ...b, _galat: salah.get(b.id_klien) } : b)));
+    const t = gagal.length
+      ? `${terkirim.length} harga terkirim, ${gagal.length} belum: ${gagal[0].pesan}`
+      : `${terkirim.length} harga terkirim ke sistem.`;
+    tampilPesanKirim(gagal.length ? "peringatan" : "sukses", t);
+    return t;
+  } catch (e) {
+    const t = kiriman.pesanKiriman(e);
+    tampilPesanKirim("galat", t);
+    return t;
+  } finally {
+    sedangKirim = false;
+    tombol.disabled = false;
+    tombol.textContent = "Kirim sekarang";
+    renderAntrean();
+  }
+}
+/* ---------- kunjungan yang gagal (pedagang menolak, tidak ada, kios tutup) */
+const KUNCI_KUNJUNGAN = "antrean_kunjungan_v1";
+let sedangKirimKunjungan = false;
+async function kirimKunjunganTertunda() {
+  if (!kiriman || sedangKirimKunjungan || !navigator.onLine) return;
+  const belum = baca(KUNCI_KUNJUNGAN, []).filter((k) => !k._dikirim);
+  if (!belum.length) return;
+  sedangKirimKunjungan = true;
+  try {
+    const { terkirim } = await kiriman.kirimKunjungan(belum);
+    const ok = new Set(terkirim.map((k) => k.id_klien));
+    // Yang sudah terkirim tidak perlu disimpan lagi di HP.
+    tulis(KUNCI_KUNJUNGAN, baca(KUNCI_KUNJUNGAN, []).filter((k) => !ok.has(k.id_klien)));
+  } catch { /* dicoba lagi saat ada sinyal */ } finally {
+    sedangKirimKunjungan = false;
+  }
+}
+if (kiriman) {
+  const kartu = document.getElementById("kartu-kunjungan");
+  kartu.hidden = false;
+  const status = document.getElementById("kj-status");
+  status.addEventListener("change", () => { document.getElementById("kj-alasan-label").hidden = status.value !== "menolak"; });
+  document.getElementById("kj-simpan").addEventListener("click", async () => {
+    const hasil = document.getElementById("kj-hasil");
+    const kepala = Object.fromEntries(["tanggal", "pasar", "petugas"].map((id) => [id, document.getElementById(id).value.trim()]));
+    if (!kepala.tanggal || !kepala.pasar || !kepala.petugas) { hasil.textContent = "Lengkapi tanggal, pasar, dan kode petugas di atas."; return; }
+    const k = {
+      id_klien: uuid(), tanggal: kepala.tanggal, kode_pasar: kepala.pasar, petugas: kepala.petugas.toUpperCase(),
+      responden: document.getElementById("kj-responden").value.trim().toUpperCase(), status: status.value,
+      alasan: status.value === "menolak" ? document.getElementById("kj-alasan").value : "", waktu_input: waktuLokal(), _dikirim: false,
+    };
+    if (!tulis(KUNCI_KUNJUNGAN, baca(KUNCI_KUNJUNGAN, []).concat([k]))) { hasil.textContent = "Gagal menyimpan di perangkat."; return; }
+    document.getElementById("kj-responden").value = "";
+    hasil.textContent = navigator.onLine ? "Tercatat. Mengirim…" : "Tercatat di HP. Dikirim otomatis saat ada sinyal.";
+    await kirimKunjunganTertunda();
+    if (navigator.onLine) hasil.textContent = baca(KUNCI_KUNJUNGAN, []).some((x) => x.id_klien === k.id_klien)
+      ? "Tercatat di HP. Belum terkirim, dicoba lagi otomatis." : "Kunjungan tercatat dan terkirim.";
+  });
+  window.addEventListener("online", () => kirimKunjunganTertunda());
+  kirimKunjunganTertunda();
+}
+
+if (kiriman) {
+  document.getElementById("kirim").addEventListener("click", () => kirimAntrean());
+  window.addEventListener("online", () => kirimAntrean({ diam: true }));
+  kirimAntrean({ diam: true });
+  kiriman.pantauProses((st) => {
+    const el = document.getElementById("ket-proses");
+    if (el) el.textContent = kiriman.teksProses(st, { harga: true });
+  }).catch(() => {});
+}
+
+document.getElementById("hapus-terkirim").addEventListener("click", () => {
+  tulis(KUNCI_ANTREAN, baca(KUNCI_ANTREAN, []).filter((b) => !b._dikirim));
+  renderAntrean();
+});
+
+function renderIndikator() {
+  const antrean = baca(KUNCI_ANTREAN, []);
+  const belum = antrean.filter((b) => !b._dikirim).length;
+  const terisi = [...tbody.querySelectorAll("tr")].filter((tr) => tr.querySelector("input").value.trim()).length;
+  const total = tbody.querySelectorAll("tr").length;
+  document.getElementById("kpi").innerHTML = [
+    ind({ i: "ponsel", warna: belum ? "oranye" : "hijau", label: "Belum terkirim", nilai: belum, kecil: "harga", sub: belum ? "tersimpan di perangkat ini" : "semua sudah dikirim", warnaNilai: belum ? "oranye" : "hijau" }),
+    ind({ i: "toko", label: "Terisi hari ini", nilai: `${terisi}/${total}`, sub: "varian", meter: total ? terisi / total * 100 : 0 }),
+    ind({ i: "awan", warna: navigator.onLine ? "hijau" : "oranye", label: "Sambungan", nilai: navigator.onLine ? "Online" : "Offline", sub: navigator.onLine ? "siap kirim" : "tetap bisa mencatat" }),
+  ].join("");
+}
+tbody.addEventListener("input", renderIndikator);
+window.addEventListener("online", renderIndikator);
+window.addEventListener("offline", renderIndikator);
+
+function renderAntrean() {
+  const antrean = baca(KUNCI_ANTREAN, []);
+  const belum = antrean.filter((b) => !b._dikirim).length;
+  document.getElementById("info-antrean").textContent = `${antrean.length} baris tersimpan · ${belum} belum dikirim`;
+  renderIndikator();
+  document.querySelector("#tabel-antrean tbody").innerHTML = antrean.slice().reverse().slice(0, 200).map((b) => `<tr>
+    <td>${esc(tgl(b.tanggal))}</td><td>${esc(namaPasar[b.kode_pasar] || b.kode_pasar)}</td><td>${esc(namaVarian[b.kode_varian] || b.kode_varian)}</td>
+    <td class="angka">${rp(b.harga)}</td><td>${esc(b.satuan)}</td><td>${b._dikirim ? '<span class="lencana baik">ya</span>'
+      : `<span class="lencana rendah" ${b._galat ? `title="${esc(b._galat)}"` : ""}>belum</span>`}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="kosong">Antrean kosong.</td></tr>`;
+}
+renderAntrean();
+</script>
+</body>
+</html>

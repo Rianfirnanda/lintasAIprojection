@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Berita Lokal · Takar Pangan 10•21</title>
+  <meta name="description" content="Berita lokal tentang harga pangan di Bengkulu yang dicari dan dibaca otomatis tiap hari, lengkap dengan kesimpulan harian dan penilaian otomatis setiap harga yang disebut di berita.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Takar Pangan 10•21">
+  <meta property="og:title" content="Berita Lokal · Takar Pangan 10•21">
+  <meta property="og:description" content="Berita lokal tentang harga pangan di Bengkulu yang dicari dan dibaca otomatis tiap hari, lengkap dengan kesimpulan harian dan penilaian otomatis setiap harga yang disebut di berita.">
+  <meta property="og:image" content="assets/ikon-512.png">
+  <meta name="theme-color" content="#09121f">
+  <link rel="icon" href="assets/ikon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/tema-awal.js"></script>
+  <style>
+    /* Tiap berita berupa kartu; berita yang menyebut Bengkulu Tengah diberi garis biru di kiri. */
+    .berita-daftar { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .berita-daftar > li { position: relative; overflow: hidden; border: 1px solid var(--rule); border-radius: 16px; padding: 16px 18px 14px 22px;
+      background: var(--surface-2); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    .berita-daftar > li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rule-2); }
+    .berita-daftar > li.target::before { background: var(--aksen); }
+    .berita-daftar > li:hover { border-color: var(--sorot-garis); box-shadow: 0 14px 34px -18px var(--sorot-garis); }
+    .berita-daftar > li.kosong { padding: 18px; text-align: center; }
+    .berita-daftar > li.kosong::before { display: none; }
+    .berita-sumber { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+    .berita-sumber i { width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center; font-style: normal; font-weight: 700;
+      font-size: 0.72rem; color: var(--on-accent); background: linear-gradient(135deg, var(--aksen), var(--series-3)); flex: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .berita-daftar > li { animation: muncul 0.4s var(--lentur) backwards; }
+      .berita-daftar > li:nth-child(2) { animation-delay: 0.04s; } .berita-daftar > li:nth-child(3) { animation-delay: 0.08s; }
+      .berita-daftar > li:nth-child(n+4) { animation-delay: 0.12s; }
+    }
+    /* kesimpulan AI: kartu yang paling menonjol di halaman ini */
+    .kartu.kartu-ai.kartu-ai { border: 1px solid transparent; background:
+      radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), var(--sorot), transparent 45%) padding-box,
+      linear-gradient(var(--kaca-atas), var(--kaca-atas)) padding-box,
+      linear-gradient(120deg, color-mix(in srgb, var(--aksen) 70%, transparent), color-mix(in srgb, var(--series-3) 60%, transparent), color-mix(in srgb, var(--series-4) 55%, transparent)) border-box; }
+    .lencana-ai { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      color: var(--on-accent); background: linear-gradient(120deg, var(--aksen), var(--series-3)); vertical-align: 2px; margin-left: 6px; }
+    .berita-judul { font-weight: 600; font-size: 1rem; line-height: 1.4; color: var(--ink); text-decoration: none; }
+    .berita-judul:hover { text-decoration: underline; color: var(--aksen); }
+    .berita-atas { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0 8px; }
+    .berita-ringkas { margin: 6px 0 8px; color: var(--ink-2); max-width: 880px; }
+    .berita-catatan { font-size: 0.82rem; color: var(--muted); margin: 4px 0; }
+    .berita-harga { margin: 10px 0 4px; }
+    .berita-harga table { font-size: 0.85rem; }
+    .berita-harga blockquote { margin: 0; padding: 0; color: var(--muted); font-size: 0.82rem; max-width: 520px; }
+    .kesimpulan-isi { font-size: 1rem; line-height: 1.6; max-width: 880px; margin: 0 0 10px; }
+    .kesimpulan-isi + ul, .kesimpulan-kolom ul { margin: 4px 0 10px; padding-left: 1.2em; }
+    .kesimpulan-kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; }
+    .kesimpulan-kolom h3 { font-size: 0.84rem; margin: 0 0 4px; color: var(--muted); font-weight: 600; text-transform: none; }
+    .penting { padding: 12px 14px; border-radius: 12px; background: var(--demo-bg, var(--surface-3)); border: 1px solid var(--demo-garis, var(--rule-2)); font-size: 0.88rem; margin-bottom: 16px; }
+    .penting b { font-weight: 600; }
+    .saring { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 14px; }
+    .saring label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    .saring .cek { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; color: var(--ink-2); font-size: 0.86rem; }
+    .riwayat-k { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .riwayat-k li { border-top: 1px solid var(--rule); padding-top: 10px; font-size: 0.9rem; }
+    .nilai-harga { display: grid; gap: 3px; min-width: 170px; }
+    .nilai-harga .meta-kecil { line-height: 1.35; }
+    .yakin { white-space: nowrap; }
+    .yakin b { font-variant-numeric: tabular-nums; }
+    .yakin details summary { cursor: pointer; font-size: 0.78rem; color: var(--muted); }
+    .yakin ul { margin: 4px 0 0; padding-left: 1.1em; font-size: 0.78rem; color: var(--muted); white-space: normal; min-width: 200px; }
+    .alasan-ai { font-size: 0.8rem; color: var(--ink-2); margin-top: 4px; }
+    .ringkas-nilai { margin: 0 0 12px; max-width: 900px; }
+    /* Di layar sempit, tabel harga per berita menjadi kartu bertumpuk supaya tidak perlu digulir ke samping. */
+    @media (max-width: 640px) {
+      .tabel-kartu thead { display: none; }
+      .tabel-kartu, .tabel-kartu tbody, .tabel-kartu tr, .tabel-kartu td { display: block; width: auto; }
+      .tabel-kartu tr { border-top: 1px solid var(--rule); padding: 10px 0; }
+      .tabel-kartu td { border: 0; padding: 3px 0; text-align: left; white-space: normal; }
+      .tabel-kartu td[data-label]::before { content: attr(data-label); display: block; font-size: 0.72rem; color: var(--muted); }
+      .tabel-kartu .nilai-harga { min-width: 0; }
+      .berita-harga blockquote { max-width: none; }
+    }
+    .sidik { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; color: var(--muted); word-break: break-all; }
+  </style>
+</head>
+<body>
+<main class="utama">
+  <div class="judul-halaman">
+    <div>
+      <h1>Berita Lokal</h1>
+      <div class="teks-tanya">Berita harga pangan di Bengkulu, dicari dan dibaca otomatis tiap hari. Setiap harga yang disebut langsung dinilai terhadap harga resmi.
+        <details class="tanya"><summary aria-label="Cara membaca halaman ini">?</summary><div class="tanya-isi">
+          Mesin mencari berita, membaca isinya, lalu menandai kejadian dan harga yang disebut. Setiap harga langsung <b>dinilai</b>: AI memeriksa
+          kalimatnya (harga pasar saat itu, harga lama, harga program pemerintah, atau barang lain), lalu mesin membandingkannya dengan harga resmi
+          pada tanggal berita dan memberi skor keyakinan 0 sampai 100. Hasil penilaian adalah penunjuk awal untuk tindak lanjut; angkanya tidak masuk
+          deret harga resmi, yang tetap berasal dari sumber resmi dan petugas lapangan.</div></details></div>
+    </div>
+  </div>
+
+  <div class="ind-baris" id="kpi"></div>
+
+  <section class="kartu kartu-ai" aria-labelledby="j-kes">
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-kes">Kesimpulan hari ini <span class="lencana-ai">AI</span></h2>
+        <p id="ket-kes"></p>
+      </div>
+    </div>
+    <div id="kesimpulan"></div>
+    <details id="riwayat" style="margin-top:12px" hidden><summary>Kesimpulan hari-hari sebelumnya</summary>
+      <ul class="riwayat-k" id="riwayat-isi" style="margin-top:10px"></ul>
+    </details>
+  </section>
+
+  <section class="kartu" aria-labelledby="j-nilai">
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-nilai">Penilaian harga dari berita</h2>
+        <p id="ket-nilai"></p>
+      </div>
+    </div>
+    <p class="ringkas-nilai" id="ringkas-nilai"></p>
+    <div id="tabel-nilai"></div>
+    <details style="margin-top:10px"><summary class="meta-kecil">Cara menghitung penilaian dan keyakinan</summary>
+      <div class="prosa" style="margin-top:6px;font-size:0.86rem">
+        <ul>
+          <li><strong>Putusan.</strong> Harga di berita dibandingkan dengan harga resmi pada tanggal berita (paling jauh 7 hari), di wilayah yang sama bila
+            datanya ada (Kota Bengkulu, rata-rata provinsi), kalau tidak dengan harga Bengkulu Tengah. Selisih sampai <span id="ambang-sesuai">5</span>% disebut
+            sesuai, lebih dari <span id="ambang-jauh">15</span>% disebut jauh dan perlu dicek ke lapangan. Bila berita tidak menyebut jenis barangnya, dipakai
+            rentang harga semua jenis barang itu.</li>
+          <li><strong>Tidak dipakai.</strong> Harga lama, angka yang bukan harga barang, harga untuk barang lain, dan angka di luar batas wajar.</li>
+          <li><strong>Keyakinan (0 sampai 100).</strong> Diperiksa AI 30 (belum diperiksa 10), wilayah 30 (Bengkulu Tengah 30, wilayah tetangga 20,
+            provinsi 15, tidak jelas 5, nasional atau luar provinsi 0), kebaruan berita 20, harga jual di pasar 10, dan didukung berita lain dengan harga
+            serupa 10. Tinggi mulai 70, sedang 45 sampai 69. Keyakinan menilai seberapa layak angkanya dipercaya, bukan cocok tidaknya dengan harga resmi.</li>
+          <li><strong>Batas AI.</strong> AI hanya menilai jenis harga, barang, dan wilayah dari kalimat beritanya. AI tidak bisa menulis atau mengubah angka,
+            dan koreksi nama barang hanya diterima bila nama barang itu tertulis di kalimatnya.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section class="kartu" aria-labelledby="j-daftar">
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-daftar">Berita yang ditemukan</h2>
+        <p id="ket-daftar"></p>
+      </div>
+    </div>
+    <div class="saring" role="search">
+      <label>Cari kata<input type="search" id="f-kata" maxlength="80" placeholder="mis. cabai, banjir"></label>
+      <label>Kejadian<select id="f-tag"></select></label>
+      <label>Komoditas<select id="f-kom"></select></label>
+      <label>Kecocokan<select id="f-rel">
+        <option value="">Semua yang relevan</option>
+        <option value="tinggi">Tinggi saja</option>
+        <option value="sedang">Sedang ke atas</option>
+      </select></label>
+      <label class="cek"><input type="checkbox" id="f-target"> Menyebut Bengkulu Tengah</label>
+      <label class="cek"><input type="checkbox" id="f-harga"> Ada harga yang dipakai</label>
+    </div>
+    <ul class="berita-daftar" id="daftar"></ul>
+    <div class="baris-kontrol" style="margin-top:12px"><button class="tombol" type="button" id="lagi" hidden>Tampilkan lebih banyak</button></div>
+  </section>
+
+  <section class="kartu" aria-labelledby="j-proses">
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-proses">Catatan proses terakhir</h2>
+        <p>Untuk memeriksa apa yang berhasil dan apa yang tidak pada pencarian terakhir.</p>
+      </div>
+    </div>
+    <div id="proses"></div>
+    <details style="margin-top:12px"><summary>Cara kerja dan batasnya</summary>
+      <div class="prosa" style="margin-top:8px;font-size:0.88rem">
+        <ul>
+          <li><strong>Sumber.</strong> Pencarian berita Tavily, umpan RSS Google Berita untuk beberapa kata kunci pangan Bengkulu, dan umpan RSS portal berita yang diisi admin.</li>
+          <li><strong>Sopan terhadap situs.</strong> Mesin memeriksa <code>robots.txt</code> tiap situs dan tidak membaca halaman yang melarang, memberi jeda antar permintaan, dan memakai nama bot yang jelas.</li>
+          <li><strong>Yang disimpan.</strong> Tautan, judul, ringkasan, kutipan pendek, kalimat bukti harga, dan sidik SHA-256 isi artikel. Isi lengkap artikel tidak disimpan karena hak ciptanya milik penerbit.</li>
+          <li><strong>Harga dari berita.</strong> Diambil dengan aturan baku dari kalimat yang menyebut komoditas, angka rupiah, dan satuannya. Angka di luar batas wajar komoditas ditolak. Lalu AI menilai kalimatnya dan mesin membandingkannya dengan harga resmi pada tanggal berita.</li>
+          <li><strong>Ringkasan AI.</strong> AI hanya boleh memakai fakta dari teks berita. Kalimat yang memuat angka yang tidak ada di berita dibuang otomatis.</li>
+          <li><strong>Batas.</strong> Tidak semua berita bisa dibaca isinya (situs berbayar, memakai JavaScript, atau melarang robot). Yang begini hanya tampil dengan judulnya. Berita sering menyebut harga di wilayah lain atau harga rata-rata nasional.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script type="module">
+import { ind } from "./assets/peran.js";
+import { pasangKerangka, muatJSON, esc, rp, tgl, persen, tampilkanGalat } from "./assets/app.js";
+
+const meta = await pasangKerangka("berita.html");
+let data;
+try {
+  data = await muatJSON("berita.json");
+} catch (e) {
+  tampilkanGalat(document.querySelector("main"), e);
+  throw e;
+}
+const $ = (id) => document.getElementById(id);
+const LABEL_TAG = data.label_tag || {};
+const KELAS_TAG = { harga_naik: "tinggi", harga_turun: "baik", pasokan: "sedang", cuaca: "rendah", intervensi: "info" };
+const KELAS_REL = { tinggi: "baik", sedang: "info", rendah: "polos" };
+const LABEL_METODE = { ai: "diringkas AI", ekstraktif: "ringkasan otomatis", judul: "hanya judul" };
+const LABEL_WILAYAH = { target: "Bengkulu Tengah", pembanding: "wilayah tetangga", provinsi: "Provinsi Bengkulu", nasional: "nasional", "tidak jelas": "wilayah tidak jelas",
+  "luar daerah": "luar Provinsi Bengkulu" };
+const LABEL_DAMPAK = { naik: "harga naik", turun: "harga turun", stabil: "harga stabil" };
+const amanUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+const berita = (data.berita || []).slice();
+const tglBerita = (b) => b.tanggal || (b.diakses || "").slice(0, 10);
+berita.sort((a, b) => (tglBerita(b) > tglBerita(a) ? 1 : tglBerita(b) < tglBerita(a) ? -1 : b.skor - a.skor));
+
+/* ---------- ringkasan */
+const st = data.statistik || {};
+const kes = (data.kesimpulan || [])[0];
+const baru = berita.filter((b) => b.baru).length;
+const target = berita.filter((b) => b.wilayah && b.wilayah.target).length;
+const jumlahTag = (k) => berita.filter((b) => (b.tag || []).includes(k)).length;
+const pn = data.penilaian || {};
+const dipakai = (h) => h.penilaian && h.penilaian.putusan !== "tidak_dipakai";
+$("kpi").innerHTML = [
+  ind({ i: "dokumen", label: "Berita tersimpan", nilai: berita.length, kecil: "berita", sub: baru ? `${baru} baru pada pencarian terakhir` : "belum ada yang baru" }),
+  ind({ i: "pin", warna: target ? "oranye" : "biru", label: "Menyebut Bengkulu Tengah", nilai: target, kecil: "berita", sub: "dari semua berita tersimpan" }),
+  ind({ i: "peringatan", warna: jumlahTag("harga_naik") + jumlahTag("pasokan") ? "merah" : "hijau", label: "Kejadian terpantau",
+    nilai: jumlahTag("harga_naik") + jumlahTag("pasokan") + jumlahTag("cuaca"), kecil: "berita",
+    sub: `${jumlahTag("harga_naik")} harga naik · ${jumlahTag("pasokan")} pasokan · ${jumlahTag("cuaca")} cuaca` }),
+  ind({ i: "tren", warna: pn.perlu_dicek ? "oranye" : "hijau", label: "Harga dinilai otomatis", nilai: pn.dipakai ?? 0, kecil: `dari ${pn.jumlah ?? 0}`,
+    sub: `${pn.sesuai ?? 0} sesuai · ${pn.perlu_dicek ?? 0} perlu dicek · ${pn.tidak_dipakai ?? 0} tidak dipakai` }),
+].join("");
+
+/* ---------- kesimpulan */
+const metodeKes = (k) => (k.metode === "ai" ? `disusun AI${k.penyedia ? ` (${esc(k.penyedia)})` : ""}` : "disusun otomatis tanpa AI");
+const daftar = (x) => (x && x.length ? `<ul>${x.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
+if (kes) {
+  $("ket-kes").textContent = `${tgl(kes.tanggal, true)} · ${kes.metode === "ai" ? "disusun AI" : "disusun otomatis tanpa AI"}`;
+  $("kesimpulan").innerHTML = `<p class="kesimpulan-isi">${esc(kes.ringkas)}</p>
+    <div class="kesimpulan-kolom">
+      ${kes.poin && kes.poin.length ? `<div><h3>Berita yang paling relevan</h3>${daftar(kes.poin)}</div>` : ""}
+      ${kes.perlu_dipantau && kes.perlu_dipantau.length ? `<div><h3>Perlu dipantau</h3>${daftar(kes.perlu_dipantau)}</div>` : ""}
+    </div>
+    <p class="meta-kecil">Pembaruan terakhir ${data.diperbarui ? esc(tgl(data.diperbarui.slice(0, 10), true)) + ", pukul " + esc(data.diperbarui.slice(11, 16).replace(":", ".")) + " WIB" : "–"}. Kesimpulan memuat angka hanya bila angka itu ada di beritanya.</p>`;
+  const lama = (data.kesimpulan || []).slice(1, 8);
+  if (lama.length) {
+    $("riwayat").hidden = false;
+    $("riwayat-isi").innerHTML = lama.map((k) => `<li><b>${esc(tgl(k.tanggal, true))}</b> <span class="meta-kecil">${metodeKes(k)}</span><br>${esc(k.ringkas)}</li>`).join("");
+  }
+} else {
+  $("ket-kes").textContent = "Belum ada.";
+  $("kesimpulan").innerHTML = '<p class="kosong">Pencarian berita belum pernah berjalan. Pencarian otomatis berjalan sekali sehari mulai pukul 07.00 WIB; admin juga bisa menjalankannya dari halaman Pengaturan (Cari berita lokal sekarang).</p>';
+}
+
+/* ---------- penilaian harga */
+const KELAS_PUTUSAN = { sesuai: "baik", lebih_mahal: "sedang", lebih_murah: "info", jauh_lebih_mahal: "tinggi", jauh_lebih_murah: "rendah",
+  harga_program: "info", lain_wilayah: "polos", tanpa_pembanding: "polos", tidak_dipakai: "polos" };
+const LABEL_PUTUSAN = data.label_putusan || {};
+const KELAS_YAKIN = { tinggi: "baik", sedang: "info", rendah: "polos" };
+const satuanTeks = (s) => (s === "kg" || s === "liter" ? `/${esc(s)}` : ` per ${esc(s)}`);
+$("ambang-sesuai").textContent = data.ambang_sesuai_persen ?? 5;
+$("ambang-jauh").textContent = data.ambang_beda_jauh_persen ?? 15;
+
+function selKeyakinan(p) {
+  if (!p || p.keyakinan === null || p.keyakinan === undefined) return '<span class="meta-kecil">–</span>';
+  const faktor = (p.faktor || []).map((f) => `<li>${esc(f.teks)}: ${f.nilai}</li>`).join("");
+  return `<div class="yakin"><span class="lencana ${KELAS_YAKIN[p.tingkat] || "polos"}"><b>${p.keyakinan}</b>&nbsp;${esc(p.tingkat)}</span>
+    ${faktor ? `<details><summary>rincian</summary><ul>${faktor}</ul></details>` : ""}</div>`;
+}
+
+function selPenilaian(p) {
+  if (!p) return '<span class="lencana polos">lebih dari 14 hari, tidak dinilai</span>';
+  const a = p.acuan;
+  const resmi = a ? `Harga resmi ${a.minimum === a.maksimum ? rp(a.minimum) : `${rp(a.minimum)} sampai ${rp(a.maksimum)}`}, ${esc(a.nama)}, ${esc(tgl(a.tanggal))}` : "";
+  const selisih = p.selisih_persen === null || p.selisih_persen === undefined ? "" : ` · selisih ${persen(p.selisih_persen, 1, true)}`;
+  return `<div class="nilai-harga"><span class="lencana ${KELAS_PUTUSAN[p.putusan] || "polos"}">${esc(p.label || LABEL_PUTUSAN[p.putusan] || p.putusan)}</span>
+    ${resmi ? `<span class="meta-kecil">${resmi}${selisih}</span>` : ""}
+    ${p.putusan === "tidak_dipakai" && p.alasan ? `<span class="meta-kecil">${esc(p.alasan)}</span>` : ""}</div>`;
+}
+
+{
+  const umur = data.umur_hari || 14;
+  const ringkas = data.ringkasan_harga || [];
+  $("ket-nilai").textContent = `Harga yang disebut berita ${umur} hari terakhir, dinilai otomatis setiap kali data diperbarui.`;
+  $("ringkas-nilai").textContent = pn.jumlah
+    ? `${pn.jumlah} harga ditemukan di berita. ${pn.dipakai} dipakai sebagai penunjuk: ${pn.sesuai} sesuai harga resmi, ${pn.lebih_mahal} lebih mahal, `
+      + `${pn.lebih_murah} lebih murah${pn.perlu_dicek ? ` (${pn.perlu_dicek} di antaranya selisihnya jauh dan perlu dicek ke lapangan)` : ""}. `
+      + `${pn.tidak_dipakai} tidak dipakai. AI sudah memeriksa ${pn.dinilai_ai} harga; sisanya dinilai dengan aturan dan akan diperiksa AI pada pencarian berikutnya.`
+    : `Belum ada harga dari berita dalam ${umur} hari terakhir. Pencarian berjalan otomatis setiap hari.`;
+  const amanTautan = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+  $("tabel-nilai").innerHTML = ringkas.length ? `<div class="gulir-tabel"><table class="tabel-kartu"><thead><tr><th>Komoditas</th><th class="angka">Harga di berita</th><th>Berlaku untuk</th>
+      <th class="angka">Harga resmi</th><th>Penilaian</th><th>Contoh berita</th></tr></thead><tbody>${ringkas.map((x) => {
+      const bd = x.banding, c = x.contoh || {}, link = amanTautan(c.url);
+      const rentang = x.minimum === x.maksimum ? "" : `<div class="meta-kecil">${rp(x.minimum)} sampai ${rp(x.maksimum)}</div>`;
+      return `<tr><td><b>${esc(x.komoditas)}</b><div class="meta-kecil">${x.jumlah_kandidat} harga, ${x.jumlah_berita} berita</div></td>
+        <td class="angka" data-label="Harga di berita (median)"><b>${rp(x.median)}</b>${satuanTeks(x.satuan)}${rentang}</td>
+        <td data-label="Berlaku untuk">${esc(LABEL_WILAYAH[x.wilayah] || x.wilayah)}${c.pasar ? `<div class="meta-kecil">${esc(c.pasar)}</div>` : ""}</td>
+        <td class="angka" data-label="Harga resmi">${bd ? `${bd.minimum !== undefined && bd.minimum !== bd.maksimum ? `${rp(bd.minimum)} sampai ${rp(bd.maksimum)}` : rp(bd.harga_utama)}<div class="meta-kecil">${esc(bd.dasar)}<br>${esc(tgl(bd.tanggal))} · selisih <b>${persen(bd.selisih_persen, 1, true)}</b></div>` : "–"}</td>
+        <td data-label="Penilaian"><div class="nilai-harga"><span class="lencana ${KELAS_PUTUSAN[x.putusan] || "polos"}">${esc(x.label_putusan)}</span>
+          <span class="meta-kecil">keyakinan <b>${x.keyakinan}</b> (${esc(x.tingkat)})${x.dinilai_ai ? `, ${x.dinilai_ai} diperiksa AI` : ""}</span></div></td>
+        <td data-label="Contoh berita">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(c.sumber || "berita")}</a>` : esc(c.sumber || "")}
+          <div class="meta-kecil">${esc(tgl(x.tanggal_terbaru))}</div></td></tr>`;
+    }).join("")}</tbody></table></div>`
+    : "";
+}
+
+/* ---------- daftar berita dengan saringan */
+const komoditas = [...new Set(berita.flatMap((b) => b.komoditas || []))].sort();
+$("f-tag").innerHTML = '<option value="">Semua</option>' + Object.entries(LABEL_TAG).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+$("f-kom").innerHTML = '<option value="">Semua</option>' + komoditas.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+let tampil = 20;
+
+// Ringkasan berita kadang membawa sisa tautan markdown dari halaman sumber, mis. "[judul](/2026-09-04/...)": tampilkan teksnya saja.
+const tanpaMarkdown = (s) => String(s || "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s{2,}/g, " ").trim();
+
+function lencanaTag(b) {
+  return (b.tag || []).map((t) => `<span class="lencana ${KELAS_TAG[t] || "polos"}">${esc(LABEL_TAG[t] || t)}</span>`).join(" ");
+}
+
+function tabelHarga(b) {
+  const h = b.harga || [];
+  if (!h.length) return "";
+  const baris = h.map((x) => {
+    const p = x.penilaian, cek = x.cek_ai;
+    const wilayah = p ? p.wilayah : (LABEL_WILAYAH[x.peran_wilayah] || x.peran_wilayah);
+    const koreksi = x.asal_mesin ? `<div class="meta-kecil">dikoreksi AI, semula ${esc(x.asal_mesin.komoditas)}</div>` : "";
+    // alasan harga yang tidak dipakai sudah tampil di kolom Penilaian
+    const alasan = cek && cek.alasan && !(p && p.putusan === "tidak_dipakai") ? `<div class="alasan-ai">Catatan AI: ${esc(cek.alasan)}</div>` : "";
+    return `<tr>
+    <td><b>${esc(x.komoditas)}</b>${x.kode_varian ? ` <span class="meta-kecil">(${esc(x.kode_varian)})</span>` : ""}${koreksi}</td>
+    <td class="angka" data-label="Harga disebut"><b>${rp(x.nilai)}</b>${satuanTeks(x.satuan)}</td>
+    <td data-label="Berlaku untuk">${esc(wilayah)}</td>
+    <td data-label="Penilaian">${selPenilaian(p)}</td>
+    <td data-label="Keyakinan">${selKeyakinan(p)}</td>
+    <td data-label="Kalimat di berita"><blockquote>“${esc(tanpaMarkdown(x.bukti).replace(/^[*•-]\s+/, ""))}”</blockquote>${alasan}</td></tr>`;
+  }).join("");
+  return `<div class="berita-harga"><div class="gulir-tabel"><table class="tabel-kartu"><thead><tr><th>Komoditas</th><th class="angka">Harga disebut</th><th>Berlaku untuk</th><th>Penilaian</th><th>Keyakinan</th><th>Kalimat di berita</th></tr></thead><tbody>${baris}</tbody></table></div></div>`;
+}
+
+function itemBerita(b) {
+  const w = b.wilayah || {};
+  const wil = w.target ? "Bengkulu Tengah" : (w.pembanding || []).length ? (w.pembanding || []).map((x) => x.replace(/\b\w/g, (c) => c.toUpperCase())).join(", ") : w.provinsi ? "Bengkulu" : "";
+  const catatan = !b.isi_terbaca && b.catatan_baca ? `<p class="berita-catatan">Alasan isinya tidak terbaca: ${esc(b.catatan_baca)}.</p>` : "";
+  const sumber = b.sumber || "sumber tidak diketahui";
+  return `<li${w.target ? ' class="target"' : ""}>
+    <span class="berita-sumber"><i aria-hidden="true">${esc(sumber.replace(/^www\./, "").charAt(0).toUpperCase())}</i>${esc(sumber)} · ${b.tanggal ? esc(tgl(b.tanggal)) : "tanggal tidak diketahui"}</span>
+    <div style="margin-top:6px"><a class="berita-judul" href="${esc(amanUrl(b.url))}" target="_blank" rel="noopener noreferrer">${esc(b.judul)}</a></div>
+    <div class="berita-atas">
+      ${b.baru ? '<span class="lencana baik">baru</span>' : ""}
+      <span class="lencana ${KELAS_REL[b.relevansi] || "polos"}">kecocokan ${esc(b.relevansi)}</span>
+      ${wil ? `<span class="lencana polos">${esc(wil)}</span>` : ""}
+      ${lencanaTag(b)}
+    </div>
+    <p class="berita-ringkas">${esc(tanpaMarkdown(b.ringkasan))}</p>
+    <div class="meta-kecil">${esc(LABEL_METODE[b.metode_ringkas] || "")}${LABEL_DAMPAK[b.dampak_harga] ? ` · menurut berita: ${LABEL_DAMPAK[b.dampak_harga]}` : ""}${b.tindak_lanjut ? " · perlu tindak lanjut" : ""}${(b.komoditas || []).length ? ` · ${esc(b.komoditas.join(", "))}` : ""}</div>
+    ${catatan}
+    ${tabelHarga(b)}
+    ${b.sidik_sha256 ? `<details style="margin-top:6px"><summary class="meta-kecil">Bukti isi yang dibaca</summary><p class="sidik">Dibaca ${esc((b.diakses || "").slice(0, 16).replace("T", " "))} WIB · ${b.panjang_teks} karakter · SHA-256 ${esc(b.sidik_sha256)}</p></details>` : ""}
+  </li>`;
+}
+
+function gambar() {
+  const kata = $("f-kata").value.trim().toLowerCase();
+  const tag = $("f-tag").value, kom = $("f-kom").value, rel = $("f-rel").value;
+  const hasil = berita.filter((b) =>
+    (!kata || `${b.judul} ${b.ringkasan} ${b.sumber}`.toLowerCase().includes(kata))
+    && (!tag || (b.tag || []).includes(tag))
+    && (!kom || (b.komoditas || []).includes(kom))
+    && (!rel || (rel === "tinggi" ? b.relevansi === "tinggi" : ["tinggi", "sedang"].includes(b.relevansi)))
+    && (!$("f-target").checked || (b.wilayah && b.wilayah.target))
+    && (!$("f-harga").checked || (b.harga || []).some(dipakai)));
+  $("ket-daftar").textContent = berita.length
+    ? `${hasil.length} dari ${berita.length} berita tersimpan (paling lama ${tgl(tglBerita(berita[berita.length - 1]))}). Urut dari yang terbaru.`
+    : "Belum ada berita tersimpan.";
+  $("daftar").innerHTML = hasil.length ? hasil.slice(0, tampil).map(itemBerita).join("")
+    : `<li class="kosong">${berita.length ? "Tidak ada berita yang cocok dengan saringan." : "Belum ada berita. Pencarian pertama berjalan otomatis, atau admin bisa menjalankannya dari halaman Pengaturan."}</li>`;
+  $("lagi").hidden = hasil.length <= tampil;
+}
+for (const id of ["f-kata", "f-tag", "f-kom", "f-rel", "f-target", "f-harga"]) {
+  $(id).addEventListener("input", () => { tampil = 20; gambar(); });
+}
+$("lagi").addEventListener("click", () => { tampil += 20; gambar(); });
+gambar();
+
+/* ---------- catatan proses */
+const ada = (n) => (n === undefined || n === null ? "–" : n);
+$("proses").innerHTML = st.hasil_pencarian === undefined ? '<p class="kosong">Belum ada catatan.</p>' : `
+  <div class="gulir-tabel"><table><tbody>
+    <tr><th>Hasil pencarian mentah</th><td class="angka">${ada(st.hasil_pencarian)}</td><th>Setelah duplikat dibuang</th><td class="angka">${ada(st.setelah_duplikat)}</td></tr>
+    <tr><th>Berita baru yang relevan</th><td class="angka">${ada(st.berita_baru)}</td><th>Isinya tidak terbaca</th><td class="angka">${ada(st.isi_tidak_terbaca)}</td></tr>
+    <tr><th>Harga baru dibaca dari berita</th><td class="angka">${ada(st.kandidat_harga_baru)}</td><th>Harga yang dinilai AI</th><td class="angka">${ada(st.harga_dinilai_ai)}</td></tr>
+    <tr><th>AI yang dipakai</th><td class="angka" colspan="3">${esc(st.penyedia_ai || "tidak ada (ringkasan otomatis)")}</td></tr>
+  </tbody></table></div>
+  ${(data.galat || []).length ? `<details style="margin-top:10px" open><summary><b>${data.galat.length} peringatan</b> dari pencarian terakhir</summary>
+    <ul class="meta-kecil" style="margin-top:6px">${data.galat.map((g) => `<li>${esc(g)}</li>`).join("")}</ul></details>` : '<p class="meta-kecil" style="margin-top:8px">Tidak ada peringatan pada pencarian terakhir.</p>'}`;
+</script>
+</body>
+</html>

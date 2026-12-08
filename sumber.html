@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sumber Data · Takar Pangan 10•21</title>
+  <meta name="description" content="Inventaris sumber data (BPS, pasar/pedagang, Pemda, AI Data Finder, Big Data) beserta metode akses, status, dan kandidat hasil AI Data Finder.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Takar Pangan 10•21">
+  <meta property="og:title" content="Sumber Data · Takar Pangan 10•21">
+  <meta property="og:description" content="Inventaris sumber data (BPS, pasar/pedagang, Pemda, AI Data Finder, Big Data) beserta metode akses, status, dan kandidat hasil AI Data Finder.">
+  <meta property="og:image" content="assets/ikon-512.png">
+  <meta name="theme-color" content="#09121f">
+  <link rel="icon" href="assets/ikon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/tema-awal.js"></script>
+</head>
+<body>
+<main class="utama">
+  <div class="judul-halaman">
+    <div>
+      <h1>Sumber Data</h1>
+      <p>Dari mana angka harga berasal.</p>
+    </div>
+  </div>
+
+  <div class="ind-baris" id="kpi"></div>
+
+  <section class="kartu">
+    <details><summary><b>Urutan kerja pengambilan data</b></summary>
+    <div class="alur" style="margin-top:10px" aria-label="Alur pengambilan data">
+      <span class="langkah">Tentukan kebutuhan</span><span class="panah">→</span>
+      <span class="langkah">Cari sumber (AI Data Finder)</span><span class="panah">→</span>
+      <span class="langkah">Cek izin dan mutu</span><span class="panah">→</span>
+      <span class="langkah">Pilih metode akses</span><span class="panah">→</span>
+      <span class="langkah">Ambil data</span><span class="panah">→</span>
+      <span class="langkah">Catat keterangan sumber</span><span class="panah">→</span>
+      <span class="langkah">Samakan format</span><span class="panah">→</span>
+      <span class="langkah">Gabungkan</span>
+    </div>
+    </details>
+  </section>
+
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <div><h2>Sumber yang mengalirkan data</h2><p>Semua sumber di bawah ini sedang dipakai. Kalau dua sumber beda angka, yang nomor prioritasnya lebih kecil dipakai.</p></div>
+    </div>
+    <div class="gulir-tabel"><table id="tabel-sumber" class="tabel-sumber"><thead><tr>
+      <th>Sumber</th><th>Kelompok</th><th>Cara ambil</th><th>Status</th>
+      <th class="angka">Prioritas</th><th class="angka">Jumlah data</th><th class="angka">Data terakhir</th></tr></thead><tbody></tbody></table></div>
+    <p class="meta-kecil">Pemodelan mengutamakan SP2KP yang lolos pemeriksaan, cukup riwayat, dan masih diperbarui. PIHPS menjadi cadangan dengan wilayah yang dicantumkan; data lapangan dipakai untuk pemeriksaan silang. Prioritas pada tabel berlaku untuk rekonsiliasi data.</p>
+    <div id="saluran" class="saluran-isian" hidden></div>
+    <p class="meta-kecil" id="ket-sumber-lain" style="margin-top:12px" hidden></p>
+  </section>
+
+  <section class="kartu" aria-labelledby="j-sumber-harian">
+    <div class="kartu-kepala"><div><h2 id="j-sumber-harian">Sumber data harian SP2KP dan PIHPS</h2>
+      <p>Harga harian dari SP2KP Kemendag dan PIHPS Bank Indonesia (BI), termasuk data pembanding antarwilayah.</p></div></div>
+    <div id="sumber-harian"></div>
+  </section>
+
+  <section class="kartu" aria-labelledby="j-ai">
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-ai">Kandidat sumber dari AI Data Finder</h2>
+        <p>Kandidat yang sama dari banyak pencarian digabung jadi satu. Skor dihitung dari hal yang bisa dicek, bukan dari pendapat AI.</p>
+      </div>
+      <a class="tombol" id="tautan-finder" href="#">Cari sumber baru</a>
+    </div>
+    <div class="ind-baris" id="kpi-ai"></div>
+    <div class="ai-alat">
+      <div class="ai-saring" role="group" aria-label="Saring kandidat" id="ai-saring">
+        <button type="button" data-saring="" aria-pressed="true">Semua</button>
+        <button type="button" data-saring="belum" aria-pressed="false">Belum dinilai</button>
+        <button type="button" data-saring="layak" aria-pressed="false">Layak dicek</button>
+        <button type="button" data-saring="terima" aria-pressed="false">Diterima</button>
+        <button type="button" data-saring="tolak" aria-pressed="false">Ditolak</button>
+        <button type="button" data-saring="terdaftar" aria-pressed="false">Sudah dipakai</button>
+      </div>
+      <label class="ai-cari"><span class="sr-only">Cari kandidat</span><input type="search" id="ai-cari" placeholder="Cari nama, alamat, atau komoditas"></label>
+      <label class="ai-urut"><span class="sr-only">Urutkan</span><select id="ai-urut">
+        <option value="skor">Skor tertinggi</option><option value="muncul">Paling sering muncul</option><option value="baru">Paling baru</option></select></label>
+    </div>
+    <div id="katalog" class="ai-katalog"></div>
+    <details class="ai-riwayat"><summary id="ai-riwayat-judul">Riwayat pencarian</summary><div id="kandidat"></div></details>
+  </section>
+
+  <section class="kartu" id="kartu-log" hidden aria-labelledby="j-log">
+    <div class="kartu-kepala"><div><h2 id="j-log">Log proses AI</h2>
+      <p>Setiap pencarian AI Data Finder, dari tombol di Pengaturan maupun jadwal harian, beserta langkahnya. Diperbarui langsung.</p></div></div>
+    <div id="log-ai"></div>
+  </section>
+</main>
+
+<script type="module">
+import { tampilkanSumberHarian } from "./assets/sumber-harian.js";
+import { ind } from "./assets/peran.js";
+import { pasangKerangka, muatJSON, esc, angka, waktu, tgl, tampilkanGalat } from "./assets/app.js";
+import { sesi } from "./assets/akses.js";
+
+const meta = await pasangKerangka("sumber.html");
+let data, dataAi;
+try {
+  // Riwayat pencarian AI ada di berkas terpisah (besar); bila belum ada, halaman tetap tampil tanpa riwayat.
+  [data, dataAi] = await Promise.all([muatJSON("sumber.json"), muatJSON("sumber_ai.json").catch(() => ({}))]);
+} catch (e) {
+  tampilkanGalat(document.querySelector("main"), e);
+  throw e;
+}
+// Tiga kelompok: sumber otomatis yang mengalirkan data (tabel), saluran isian petugas (formulir dan unggahan berkas, yang
+// datanya muncul setelah petugas mengisi), dan sumber yang belum tersambung (hanya disebut singkat, tidak masuk tabel).
+const SALURAN = new Set(["BPS", "PASAR"]);
+const aktif = data.sumber.filter((x) => x.status === "aktif");
+const mengalir = aktif.filter((x) => !(SALURAN.has(x.kelompok) && !x.jumlah_observasi));
+const saluran = aktif.filter((x) => SALURAN.has(x.kelompok) && !x.jumlah_observasi);
+const belum = data.sumber.filter((x) => x.status !== "aktif" && x.status !== "ditolak" && x.kelompok !== "AI_FINDER");
+// Prakiraan cuaca BMKG bertanggal hari depan; untuk "data terbaru" hanya tanggal sampai hari ini yang dihitung.
+const hariIni = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+const terbaru = mengalir.map((x) => x.terakhir).filter((t) => t && t <= hariIni).sort().pop();
+document.getElementById("kpi").innerHTML = [
+  ind({ i: "centang", warna: "hijau", label: "Sumber aktif", nilai: mengalir.length, sub: "semua sedang dipakai", warnaNilai: "hijau" }),
+  ind({ i: "dokumen", label: "Data terkumpul", nilai: angka(mengalir.reduce((a, x) => a + (x.jumlah_observasi || 0), 0)), sub: "baris dari semua sumber" }),
+  ind({ i: "jam", warna: "hijau", label: "Data terbaru", nilai: terbaru ? tgl(terbaru) : "–", sub: "tanggal data paling baru" }),
+  ind({ i: "lampu", label: "Kandidat AI Data Finder", nilai: angka((data.katalog_ai || []).length), sub: "calon sumber baru" }),
+].join("");
+// Kode kelompok dan cara akses ditulis dengan kata sehari-hari; kodenya tetap ada di tooltip.
+const NAMA_KELOMPOK = { BIGDATA: "Big Data resmi", AI_FINDER: "Temuan AI", BPS: "BPS", PASAR: "Petugas pasar", PEMDA: "Pemerintah daerah" };
+const NAMA_AKSES = { api: "otomatis (API)", file: "berkas", offline_ke_online: "isian petugas", web: "halaman web" };
+const kataKelompok = (k) => `<span title="${esc(k)}">${esc(NAMA_KELOMPOK[k] || k)}</span>`;
+document.querySelector("#tabel-sumber tbody").innerHTML = mengalir.map((s) => `<tr>
+  <td class="sumber-nama">${s.url ? `<a href="${esc(s.url)}" rel="noopener">${esc(s.nama)}</a>` : esc(s.nama)}<code>${esc(s.kode)}</code>
+    ${s.lisensi || s.catatan ? `<details><summary>Ketentuan dan catatan</summary>${s.lisensi ? `<p><b>Izin:</b> ${esc(s.lisensi)}</p>` : ""}${s.catatan ? `<p>${esc(s.catatan)}</p>` : ""}</details>` : ""}</td>
+  <td>${kataKelompok(s.kelompok)}</td><td>${esc(NAMA_AKSES[s.metode_akses] || s.metode_akses.replace(/_/g, " "))}<br><span class="meta-kecil">${esc(s.frekuensi.replace(/_/g, " "))}</span></td>
+  <td>${s.jumlah_observasi ? '<span class="lampu hijau">aktif</span>' : '<span class="lampu merah" title="Sumber otomatis ini belum mengirim data. Periksa log proses.">belum ada data</span>'}</td>
+  <td class="angka">${s.prioritas}</td><td class="angka">${angka(s.jumlah_observasi)}<br><span class="meta-kecil">${esc(s.satuan_jumlah || "baris")}</span></td>
+  <td class="angka">${!s.terakhir ? "–" : s.terakhir > hariIni ? `${esc(tgl(s.terakhir))}<br><span class="meta-kecil">prakiraan sampai</span>` : esc(tgl(s.terakhir))}</td></tr>`).join("");
+if (saluran.length) {
+  const el = document.getElementById("saluran");
+  el.hidden = false;
+  el.innerHTML = `<h3>Saluran isian petugas</h3><p class="meta-kecil">Siap dipakai. Angkanya muncul di tabel setelah petugas mengisi.</p>
+    <div class="saluran-daftar">${saluran.map((s) => `<div class="saluran-kartu"><b>${esc(s.nama)}</b><span class="meta-kecil">${esc(s.catatan || "")}</span>
+      ${s.metode_akses === "offline_ke_online" ? '<a class="tombol" href="input.html">Buka formulir Catat Harga</a>'
+        : '<a class="tombol" href="kualitas.html#kartu-unggah">Unggah lewat Cek Data</a>'}</div>`).join("")}</div>`;
+}
+if (belum.length) {
+  const el = document.getElementById("ket-sumber-lain");
+  el.hidden = false;
+  el.textContent = `Belum tersambung, jadi tidak ditampilkan: ${belum.map((x) => x.nama).join("; ")}.`;
+}
+
+// Log proses AI (langsung dari Firestore) untuk akun yang boleh melihatnya.
+if (meta?.login === "firebase") {
+  const SUMBER = { berita: "Berita lokal harian", situs: "Tombol di situs", mesin: "Mesin (antrean)", harian: "Jadwal harian" };
+  const LENCANA = { berhasil: "baik", gagal: "tinggi", dialihkan: "info" };
+  const kartuLog = document.getElementById("kartu-log");
+  import("./assets/ai-situs.js").then((ai) => ai.pantauLog((daftar) => {
+    kartuLog.hidden = false;
+    document.getElementById("log-ai").innerHTML = daftar.length ? daftar.map((l, i) => `<details class="log-entri" ${i === 0 ? "open" : ""}>
+      <summary><b>${esc(l.komoditas)}</b> <small>${esc(l.periode || "")}</small>
+        <span class="lencana ${LENCANA[l.hasil] || "polos"}">${esc(l.hasil)}</span>
+        <small>${esc(SUMBER[l.sumber] || l.sumber)} · ${l.diperbarui ? esc(waktu(l.diperbarui.toISOString())) : ""}${l.penyedia ? ` · ${esc(l.penyedia)}` : ""}${l.hasil === "berhasil" ? ` · ${l.jumlah_kandidat} ${l.sumber === "berita" ? "berita baru" : "kandidat"}` : ""}${l.pencarian_web ? ` · ${esc(l.pencarian_web)}` : ""}${l.oleh_email ? ` · ${esc(l.oleh_email)}` : ""}</small></summary>
+      <ol class="log-ai">${(l.langkah || []).map((x) => `<li class="log-${esc(x.jenis || "info")}"><time>${esc(x.waktu || "")}</time><span>${esc(x.teks)}</span></li>`).join("")}</ol></details>`).join("")
+      : '<p class="kosong">Belum ada proses AI yang tercatat.</p>';
+  }, () => { kartuLog.hidden = true; })).catch(() => {});
+}
+
+const finder = document.getElementById("tautan-finder");
+if (meta?.login === "firebase") finder.href = "pengaturan.html#jalankan";
+else if (meta?.url_repo) finder.href = `${meta.url_repo}/actions/workflows/ai-data-finder.yml`;
+else finder.href = "tentang.html#ai-data-finder";
+
+const pencarian = (dataAi.kandidat_ai || data.kandidat_ai)?.pencarian || [];
+const katalog = data.katalog_ai || [];
+tampilkanSumberHarian(document.getElementById("sumber-harian"), data.sumber_harian);
+
+const kiriman = meta?.login === "firebase" ? await import("./assets/kiriman.js") : null;
+const KANDIDAT = new Map(); // id kandidat -> { k, pencarian }
+let keputusanLangsung = new Map(); // keputusan di Firestore yang mungkin belum diolah mesin
+const sedangIsi = new Set();
+const S = { saring: "", cari: "", urut: "skor" };
+
+const sidik = (k) => `${k.url_diakses ? `<br><span class="meta-kecil">dicek ${esc(waktu(k.url_diakses))}</span>` : ""}${k.url_sha256
+  ? `<br><span class="meta-kecil" title="SHA-256 isi halaman saat dicek: ${esc(k.url_sha256)}">sidik SHA-256 <code>${esc(k.url_sha256.slice(0, 12))}…</code>${
+    k.url_ukuran_byte != null ? ` · ${angka(Math.max(1, Math.round(k.url_ukuran_byte / 1024)))} KB${k.url_sidik_terpotong ? " pertama" : ""}` : ""}</span>` : ""}`;
+
+// Status sambungan sumber yang diterima: datanya sudah masuk lewat konektor lain, situsnya menolak mesin, atau belum ada konektor.
+const SAMBUNGAN = new Map(data.sumber.filter((x) => x.kelompok === "AI_FINDER" && x.sambungan).map((x) => [x.url, x.sambungan]));
+const KELAS_SAMBUNGAN = { tersambung_lewat: "baik", tersambung: "baik", diblokir: "sedang", galat_sumber: "sedang", tidak_bisa: "polos", belum: "info" };
+
+function teksKeputusan(kp, menunggu, url = "") {
+  const terima = kp.keputusan === "terima";
+  const sb = terima ? SAMBUNGAN.get(url) : null;
+  return `<span class="lencana ${terima ? "baik" : "polos"}">${terima ? "diterima" : "ditolak"}</span>
+    ${sb ? `<span class="lencana ${KELAS_SAMBUNGAN[sb.status] || "polos"}" title="${esc(sb.keterangan)}">${esc(sb.label)}</span><br><span class="meta-kecil">${esc(sb.keterangan)}</span>` : ""}
+    <br><span class="meta-kecil">${esc(kp.penilai || "-")} · ${kp.tanggal ? esc(tgl(String(kp.tanggal).slice(0, 10))) : ""}</span>
+    ${kp.alasan ? `<br><span class="meta-kecil">“${esc(kp.alasan)}”</span>` : ""}
+    ${menunggu ? '<br><span class="meta-kecil">Tersimpan. Daftar sumber ikut berubah setelah pembaruan berikutnya.</span>' : ""}`;
+}
+
+/** Keputusan terbaru untuk satu kelompok: keputusan langsung di Firestore untuk id mana pun di kelompok, lalu keputusan
+ * yang sudah diolah mesin. */
+function keputusanKelompok(id) {
+  const g = katalog.find((x) => x.kandidat.id === id);
+  const ids = g ? g.id : [id];
+  const langsung = ids.map((x) => keputusanLangsung.get(x)).filter(Boolean).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))[0];
+  return { langsung, olahan: g?.keputusan || KANDIDAT.get(id)?.k.keputusan };
+}
+
+function isiSel(td, { pilih = false } = {}) {
+  const x = KANDIDAT.get(td.dataset.id);
+  if (!x) return;
+  const { langsung, olahan } = keputusanKelompok(td.dataset.id);
+  const kp = langsung || olahan;
+  const menunggu = !!langsung && (langsung.keputusan !== olahan?.keputusan || (langsung.alasan || "") !== (olahan?.alasan || ""));
+  const tombol = !kiriman ? "" : kp && !pilih ? '<button class="tombol kecil" type="button" data-ubah>Ubah</button>'
+    : '<button class="tombol utama-aksi kecil" type="button" data-putus="terima">Terima</button><button class="tombol kecil" type="button" data-putus="tolak">Tolak</button>';
+  td.innerHTML = (kp ? teksKeputusan(kp, menunggu, x.k.url || "") : '<span class="lencana info">belum dinilai</span>')
+    + (tombol ? `<div class="aksi-putus">${tombol}</div>` : "");
+}
+
+function bukaForm(td, pilihan) {
+  sedangIsi.add(td.dataset.id);
+  const tolak = pilihan === "tolak";
+  td.innerHTML = `<form class="form-putus" data-pilihan="${pilihan}">
+    <label class="meta-kecil">Alasan ${tolak ? "(wajib)" : "(boleh kosong)"}
+      <textarea rows="2" maxlength="500" ${tolak ? "required minlength=\"3\"" : ""}
+        placeholder="${tolak ? "Mis. bukan data Bengkulu Tengah, situs tidak resmi" : "Mis. data resmi, rutin diperbarui"}"></textarea></label>
+    <div class="aksi-putus"><button class="tombol utama-aksi kecil" type="submit">${tolak ? "Simpan: tolak" : "Simpan: terima"}</button>
+      <button class="tombol kecil" type="button" data-batal>Batal</button></div>
+    <p class="meta-kecil pesan-putus" role="status"></p></form>`;
+  td.querySelector("textarea").focus();
+}
+
+// Semua kandidat dari setiap pencarian (untuk keputusan dan riwayat).
+for (const p of pencarian) for (const k of (p.hasil?.kandidat || [])) if (k.id) KANDIDAT.set(k.id, { k, pencarian: p.waktu });
+
+/* ---------- indikator AI */
+const rk = data.ringkas_katalog || {};
+const ambang = data.ambang_skor || { layak: 70, sedang: 45 };
+document.getElementById("kpi-ai").innerHTML = katalog.length ? [
+  ind({ i: "cari", label: "Kandidat unik", nilai: angka(rk.unik), sub: `dari ${angka(rk.kandidat_total)} temuan, ${angka(pencarian.length)} pencarian` }),
+  ind({ i: "centang", warna: "hijau", label: "Layak dicek", nilai: angka(rk.layak), sub: `skor ${ambang.layak} ke atas`, warnaNilai: "hijau", meter: rk.unik ? rk.layak / rk.unik * 100 : 0, meterWarna: "hijau" }),
+  ind({ i: "lampu", warna: "oranye", label: "Belum dinilai", nilai: angka(rk.belum_dinilai), sub: "menunggu keputusan analis" }),
+  ind({ i: "dokumenCentang", label: "Diterima", nilai: angka(rk.diterima), sub: `${angka(rk.ditolak)} ditolak` }),
+  ind({ i: "gedung", label: "Situs resmi", nilai: angka(rk.resmi), sub: `${angka(rk.sudah_terdaftar)} sudah dipakai` }),
+].join("") : "";
+
+/* ---------- kartu kandidat */
+const CEK = { true: ["ok", "✓"], false: ["tidak", "✕"], null: ["ragu", "~"] };
+const host = (u) => { try { return new URL(u).host.replace(/^www\./, ""); } catch { return u || ""; } };
+const statusKelompok = (g) => {
+  const { langsung, olahan } = keputusanKelompok(g.kandidat.id);
+  return (langsung || olahan)?.keputusan || "belum";
+};
+function cocok(g) {
+  const st = statusKelompok(g);
+  if (S.saring === "belum" && (st !== "belum" || g.sudah_terdaftar)) return false;
+  if (S.saring === "layak" && g.nilai.tingkat !== "layak") return false;
+  if (S.saring === "terima" && st !== "terima") return false;
+  if (S.saring === "tolak" && st !== "tolak") return false;
+  if (S.saring === "terdaftar" && !g.sudah_terdaftar) return false;
+  if (S.cari) {
+    const k = g.kandidat;
+    const teks = `${k.nama_sumber} ${k.penyedia} ${k.url} ${g.komoditas.join(" ")} ${k.wilayah}`.toLowerCase();
+    if (!teks.includes(S.cari)) return false;
+  }
+  return true;
+}
+function kartuKandidat(g) {
+  const k = g.kandidat, n = g.nilai;
+  const cek = n.butir.map((b) => { const [kelas, simbol] = CEK[String(b.lolos)] || CEK.null;
+    return `<li class="${kelas}" title="${esc(b.nama)}: ${b.nilai} dari ${b.bobot} poin"><span aria-hidden="true">${simbol}</span>${esc(b.nama)}</li>`; }).join("");
+  return `<article class="ai-kartu ${esc(n.tingkat)}">
+    <div class="ai-skor" style="--skor:${n.skor}" role="img" aria-label="Skor ${n.skor} dari 100"><b>${n.skor}</b><small>${n.tingkat === "layak" ? "layak" : n.tingkat === "sedang" ? "sedang" : "lemah"}</small></div>
+    <div class="ai-isi">
+      <h3>${k.url ? `<a href="${esc(k.url)}" rel="noopener nofollow" target="_blank">${esc(k.nama_sumber)}</a>` : esc(k.nama_sumber)}
+        ${g.sudah_terdaftar ? '<span class="lencana baik">sudah dipakai</span>' : ""}${g.resmi ? '<span class="lencana info">resmi</span>' : ""}</h3>
+      <p class="meta-kecil ai-host">${esc(host(k.url) || "tanpa alamat")} · ${esc(k.penyedia)} · ${esc(k.wilayah)}</p>
+      <ul class="ai-cek">${cek}</ul>
+      <p class="meta-kecil">Muncul ${angka(g.jumlah_muncul)}× · ${g.komoditas.map(esc).join(", ")} · terakhir ${esc(waktu(g.terakhir))}</p>
+      <details><summary class="meta-kecil">Rincian</summary>
+        <dl class="dl ai-dl"><dt>Periode data</dt><dd>${esc(k.periode_data)}</dd><dt>Komoditas</dt><dd>${esc(k.komoditas_varian)} (${esc(k.satuan)})</dd>
+          <dt>Diperbarui</dt><dd>${esc(k.frekuensi_pembaruan)}</dd><dt>Cara akses</dt><dd>${esc(k.metode_akses)}${k.perlu_izin ? " · perlu izin" : ""}</dd>
+          <dt>Ketentuan</dt><dd>${esc(k.lisensi_atau_ketentuan)}</dd><dt>Relevansi</dt><dd>${esc(k.relevansi)}</dd><dt>Keandalan</dt><dd>${esc(k.catatan_keandalan)}</dd>
+          <dt>Bukti akses</dt><dd>${esc(k.keterangan_url || "-")}${sidik(k)}</dd></dl></details>
+    </div>
+    <div class="ai-aksi sel-putus" ${k.id ? `data-id="${esc(k.id)}"` : ""}></div>
+  </article>`;
+}
+const wadahKatalog = document.getElementById("katalog");
+function gambarKatalog() {
+  const urut = { skor: (a, b) => b.nilai.skor - a.nilai.skor || b.jumlah_muncul - a.jumlah_muncul,
+    muncul: (a, b) => b.jumlah_muncul - a.jumlah_muncul || b.nilai.skor - a.nilai.skor,
+    baru: (a, b) => String(b.terakhir).localeCompare(String(a.terakhir)) }[S.urut];
+  const daftar = katalog.filter(cocok).sort(urut);
+  wadahKatalog.innerHTML = daftar.length ? daftar.map(kartuKandidat).join("")
+    : `<p class="kosong">${katalog.length ? "Tidak ada kandidat yang cocok dengan saringan." : "Belum ada kandidat. Pencarian otomatis berjalan setiap hari."}</p>`;
+  wadahKatalog.querySelectorAll(".sel-putus[data-id]").forEach((td) => { if (!sedangIsi.has(td.dataset.id)) isiSel(td); });
+}
+document.getElementById("ai-saring").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-saring]");
+  if (!b) return;
+  S.saring = b.dataset.saring;
+  document.querySelectorAll("#ai-saring button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  gambarKatalog();
+});
+document.getElementById("ai-cari").addEventListener("input", (e) => { S.cari = e.target.value.trim().toLowerCase(); gambarKatalog(); });
+document.getElementById("ai-urut").addEventListener("change", (e) => { S.urut = e.target.value; gambarKatalog(); });
+gambarKatalog();
+
+/* ---------- riwayat pencarian (rincian per pencarian, seperti sebelumnya) */
+const wadah = document.getElementById("kandidat");
+document.getElementById("ai-riwayat-judul").textContent = `Riwayat pencarian (${pencarian.length})`;
+if (!pencarian.length) {
+  wadah.innerHTML = `<div class="pesan">Belum ada pencarian. Jalankan <strong>AI Data Finder</strong> dari menu Pengaturan, tab Jalankan, lalu isi komoditas dan periode. Pencarian otomatis juga berjalan setiap hari.
+    <details style="margin-top:8px"><summary>Detail penyedia AI</summary>Gratis lewat Gemini, Groq, Cerebras, OpenRouter, dan Mistral
+    (semuanya punya kuota gratis). Kunci diisi di menu Pengaturan, tab AI. Isi juga kunci Tavily (gratis) supaya AI memakai hasil pencarian web. Pada mode Otomatis, AI dicoba bergantian, jadi kalau
+    satu AI kena batas pemakaian gratis, AI berikutnya yang dipakai. Hasil tersimpan di <code>data/sumber/kandidat_ai.json</code>.</details></div>`;
+} else {
+  wadah.innerHTML = pencarian.slice(0, 10).map((p) => {
+    const h = p.hasil || {};
+    const kandidat = h.kandidat || [];
+    return `<details style="margin-bottom:12px">
+      <summary><strong>${esc(p.permintaan.komoditas)}</strong> · ${esc(p.permintaan.periode)} · ${esc(waktu(p.waktu))} · ${kandidat.length} kandidat · ${esc(p.penyedia || "anthropic")}</summary>
+      <p class="meta-kecil" style="margin:6px 0;overflow-wrap:anywhere">Model: ${esc(p.model)}${p.pencarian_web ? ` · dari pencarian web (${esc(p.pencarian_web)})` : ""}${p.punya_pencarian_web === false ? " · <strong>tanpa pencarian web, jadi semua URL perlu dicek manual</strong>" : ""}${(p.penyedia_dilewati || []).length ? " · dilewati: " + p.penyedia_dilewati.map(esc).join("; ") : ""}</p>
+      <ul class="ai-riwayat-daftar">${kandidat.map((k) => `<li>${k.url ? `<a href="${esc(k.url)}" rel="noopener nofollow" target="_blank">${esc(k.nama_sumber)}</a>` : esc(k.nama_sumber)}
+        <span class="meta-kecil">${esc(k.wilayah)} · ${esc(k.frekuensi_pembaruan)} · ${k.url_dapat_diakses === true ? "bisa dibuka" : k.url_dapat_diakses === false ? "tidak bisa dibuka" : "belum pasti bisa dibuka"}</span></li>`).join("") || '<li class="kosong">Tidak ada kandidat.</li>'}</ul>
+      ${(h.tidak_ditemukan || []).length ? `<p class="meta-kecil">Tidak ditemukan: ${h.tidak_ditemukan.map(esc).join("; ")}</p>` : ""}
+      ${h.catatan ? `<p class="meta-kecil">Catatan AI: ${esc(h.catatan)}</p>` : ""}
+    </details>`;
+  }).join("");
+}
+
+if (kiriman) {
+  wadahKatalog.addEventListener("click", (e) => {
+    const td = e.target.closest(".sel-putus[data-id]");
+    if (!td) return;
+    if (e.target.closest("[data-ubah]")) isiSel(td, { pilih: true });
+    else if (e.target.closest("[data-putus]")) bukaForm(td, e.target.closest("[data-putus]").dataset.putus);
+    else if (e.target.closest("[data-batal]")) { sedangIsi.delete(td.dataset.id); isiSel(td); }
+  });
+  wadahKatalog.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const td = form.closest(".sel-putus");
+    const x = KANDIDAT.get(td.dataset.id);
+    const pilihan = form.dataset.pilihan;
+    const alasan = form.querySelector("textarea").value.trim();
+    const pesan = form.querySelector(".pesan-putus");
+    if (pilihan === "tolak" && alasan.length < 3) { pesan.textContent = "Tulis alasan penolakan dulu."; return; }
+    form.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    pesan.textContent = "Menyimpan…";
+    try {
+      const penilai = sesi()?.nama || "";
+      await kiriman.putuskanSumber(x.k, x.pencarian, pilihan, { alasan, penilai });
+      keputusanLangsung.set(td.dataset.id, { keputusan: pilihan, alasan, penilai, tanggal: new Date().toISOString().slice(0, 10) });
+      sedangIsi.delete(td.dataset.id);
+      isiSel(td);
+    } catch (galat) {
+      pesan.textContent = kiriman.pesanKiriman(galat);
+      form.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+    }
+  });
+  kiriman.pantauKeputusanSumber((peta) => {
+    keputusanLangsung = peta;
+    wadahKatalog.querySelectorAll(".sel-putus[data-id]").forEach((td) => { if (!sedangIsi.has(td.dataset.id)) isiSel(td); });
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

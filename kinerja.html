@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capaian Kinerja · Takar Pangan 10•21</title>
+  <meta name="description" content="Sejauh mana target tercapai: mutu data, prakiraan AI, layanan, dan pemakaian oleh TPID.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Takar Pangan 10•21">
+  <meta property="og:title" content="Capaian Kinerja · Takar Pangan 10•21">
+  <meta property="og:description" content="Sejauh mana target tercapai: mutu data, prakiraan AI, layanan, dan pemakaian oleh TPID.">
+  <meta property="og:image" content="assets/ikon-512.png">
+  <meta name="theme-color" content="#09121f">
+  <link rel="icon" href="assets/ikon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <script src="assets/tema-awal.js"></script>
+  <script src="vendor/chart.umd.js" defer></script>
+</head>
+<body>
+<main class="utama">
+  <div class="judul-halaman">
+    <div>
+      <h1>Capaian Kinerja</h1>
+      <p>Sejauh mana target tercapai. Yang belum tercapai tetap ditampilkan.</p>
+    </div>
+  </div>
+
+  <div class="ind-baris" id="kpi"></div>
+
+  <section class="kartu">
+    <div class="kartu-kepala"><div><h2>Daftar target</h2><p>Dihitung otomatis setiap sistem diperbarui.</p></div></div>
+    <div class="gulir-tabel"><table id="tabel-smart"><thead><tr><th>Kode</th><th>Target</th><th class="angka">Hasil</th>
+      <th class="angka">Sasaran</th><th>Status</th><th>Bukti dan catatan</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <div class="grid dua-sama">
+    <section class="kartu">
+      <h2>Koreksi dari supervisor tiap bulan</h2>
+      <p class="meta-kecil" id="info-koreksi" style="margin:4px 0 10px"></p>
+      <div class="wadah-grafik kecil"><canvas id="grafik-koreksi" role="img" aria-label="Tingkat koreksi supervisor per bulan"></canvas></div>
+    </section>
+    <section class="kartu">
+      <h2>Kecepatan menanggapi peringatan</h2>
+      <div id="respons" style="margin-top:8px"></div>
+      <h2 style="margin-top:16px">Ketepatan tiap kelompok</h2>
+      <p class="meta-kecil" style="margin:4px 0 8px">Perbandingan meleset prakiraan kami dengan cara sederhana. Di bawah 1 berarti lebih baik dari cara sederhana.</p>
+      <div id="stabilitas"></div>
+    </section>
+  </div>
+
+  <div class="grid dua-sama">
+    <section class="kartu">
+      <h2>Dashboard bisa dibuka</h2>
+      <div id="uptime" style="margin-top:8px"></div>
+    </section>
+    <section class="kartu">
+      <h2>Kepuasan dan pengaduan</h2>
+      <div id="layanan" style="margin-top:8px"></div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { ind } from "./assets/peran.js";
+import { animasiGrafik } from "./assets/grafik.js";
+import { pasangKerangka, muatJSON, esc, persen, angka, tgl, waktu, warna, saatTemaBerubah, tampilkanGalat } from "./assets/app.js";
+
+const meta = await pasangKerangka("kinerja.html");
+let k;
+try {
+  k = await muatJSON("kinerja.json");
+} catch (e) {
+  tampilkanGalat(document.querySelector("main"), e);
+  throw e;
+}
+
+const STATUS = { memenuhi: ["baik", "Memenuhi"], belum_memenuhi: ["sedang", "Belum memenuhi"],
+                 belum_dapat_dinilai: ["polos", "Belum dapat dinilai"], diukur_manual: ["info", "Diukur manual"] };
+const fmt = (v, satuan) => v === null || v === undefined ? "–"
+  : typeof v === "number" ? angka(v, Number.isInteger(v) ? 0 : (Math.abs(v) < 1 ? 3 : 1)) + (satuan === "%" ? "%" : "") : esc(v);
+
+const hitung = Object.fromEntries(Object.keys(STATUS).map((s) => [s, k.indikator.filter((i) => i.status === s).length]));
+const L = k.layanan || {};
+const totalInd = k.indikator.length;
+const upt = k.uptime.uptime_persen;
+document.getElementById("kpi").innerHTML = [
+  ind({ i: "centang", warna: "hijau", label: "Target tercapai", nilai: `${hitung.memenuhi}/${totalInd}`, sub: `${hitung.belum_memenuhi} belum tercapai · ${hitung.belum_dapat_dinilai} belum bisa dinilai`, meter: hitung.memenuhi / totalInd * 100, meterWarna: "hijau" }),
+  ind({ i: "jam", label: "Dashboard aktif (30 hari)", nilai: upt !== undefined ? persen(upt, 2) : "–", sub: "target 99,5%", meter: upt !== undefined ? upt : null, meterWarna: "hijau" }),
+  ind({ i: "tim", warna: "oranye", label: "Kepuasan pengguna", nilai: L.skm?.ikm ? angka(L.skm.ikm, 2) : "–", sub: L.skm?.ikm ? `${esc(L.skm.mutu)} · ${L.skm.responden} responden` : "belum ada responden" }),
+  ind({ i: "dokumenCentang", label: "Pengaduan ditanggapi", nilai: L.pengaduan?.total ? persen(L.pengaduan.ditanggapi_persen, 0) : "–", sub: L.pengaduan?.total ? `${L.pengaduan.total} pengaduan` : "belum ada pengaduan", meter: L.pengaduan?.total ? L.pengaduan.ditanggapi_persen : null }),
+].join("");
+
+let sasaranSebelum = "";
+document.querySelector("#tabel-smart tbody").innerHTML = k.indikator.map((i) => {
+  const grup = i.sasaran !== sasaranSebelum ? `<tr class="grup"><td colspan="6">${esc(i.sasaran)}</td></tr>` : "";
+  sasaranSebelum = i.sasaran;
+  return `${grup}<tr><td><code>${esc(i.kode)}</code></td><td>${esc(i.indikator)}</td>
+    <td class="angka">${fmt(i.nilai, i.satuan)}</td><td class="angka">${fmt(i.target, i.satuan)}</td>
+    <td><span class="lencana ${STATUS[i.status][0]}">${STATUS[i.status][1]}</span></td>
+    <td class="meta-kecil">${esc(i.sumber_bukti)}${i.catatan ? "<br>" + esc(i.catatan) : ""}</td></tr>`;
+}).join("");
+
+// Koreksi supervisor
+const ks = k.koreksi_supervisor || {};
+document.getElementById("info-koreksi").textContent = ks.acuan
+  ? `Acuan ${ks.acuan.bulan}: ${angka(ks.acuan.persen, 2)}% · terkini ${ks.terkini.bulan}: ${angka(ks.terkini.persen, 2)}% · perubahan ${persen(ks.perubahan_persen, 1, true)} (target turun minimal 30%)`
+  : (ks.catatan || "");
+let grafik = null;
+function gambarKoreksi() {
+  const seri = (ks.per_bulan || []).slice(-18);
+  grafik?.destroy();
+  if (!seri.length) return;
+  grafik = new window.Chart(document.getElementById("grafik-koreksi"), {
+    type: "line",
+    data: { labels: seri.map((s) => s.bulan), datasets: [{ label: "Koreksi supervisor (%)", data: seri.map((s) => s.persen),
+      borderColor: warna("series-1"), backgroundColor: warna("series-1"), borderWidth: 2, pointRadius: 3, tension: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: animasiGrafik(seri.length), interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${angka(c.raw, 2)}% dari ${angka(seri[c.dataIndex].observasi)} data` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: warna("muted"), maxRotation: 0, autoSkipPadding: 16 } },
+                y: { grid: { color: warna("grid") }, border: { display: false }, beginAtZero: true, ticks: { color: warna("muted"), callback: (v) => v + "%" } } } },
+  });
+}
+gambarKoreksi();
+saatTemaBerubah(gambarKoreksi);
+
+// Waktu respons
+const r = k.waktu_respons || {};
+document.getElementById("respons").innerHTML = `<dl class="dl">
+  <dt>Peringatan yang sudah ditanggapi</dt><dd>${angka(r.jumlah_respons || 0)}</dd>
+  <dt>Rata-rata waktu (semua)</dt><dd>${r.median_hari_semua ?? "–"} hari</dd>
+  <dt>Rata-rata waktu di awal</dt><dd>${r.median_hari_acuan ?? "–"} hari</dd>
+  <dt>Rata-rata waktu terbaru</dt><dd>${r.median_hari_terkini ?? "–"} hari</dd>
+  <dt>Makin cepat</dt><dd>${persen(r.perbaikan_persen)} (target minimal 20%)</dd></dl>
+  ${r.catatan ? `<p class="pesan" style="margin-top:8px">${esc(r.catatan)}</p>` : ""}`;
+
+// Stabilitas
+const st = k.stabilitas_segmen || {};
+const segmen = Object.entries(st.rasio_vs_naif || {});
+document.getElementById("stabilitas").innerHTML = segmen.length ? `<div class="corong">` + segmen.map(([n, v]) => `
+  <div class="baris"><span>${esc(n.replace("kelompok:", "").replace("kondisi:", "kondisi ").replace("_", " "))}</span>
+    <div class="batang"><span style="width:${Math.min(v, 1.5) / 1.5 * 100}%;${v > 1 ? "background:var(--critical)" : ""}"></span></div>
+    <span class="n">${angka(v, 2)}</span></div>`).join("") + `</div>
+  <p class="meta-kecil" style="margin-top:8px">Selisih antar kelompok: ${persen(st.gap_persen)} (target paling besar 20%)${st.lebih_buruk_dari_baseline?.length ? " · lebih buruk dari cara sederhana: " + st.lebih_buruk_dari_baseline.map(esc).join(", ") : ""}</p>`
+  : `<p class="kosong">${esc(st.catatan || "Belum ada data.")}</p>`;
+
+// Uptime
+const u = k.uptime || {};
+document.getElementById("uptime").innerHTML = u.jumlah_cek ? `<dl class="dl">
+  <dt>Bisa dibuka (${u.periode_hari} hari)</dt><dd><strong>${persen(u.uptime_persen, 2)}</strong> (target 99,5%)</dd>
+  <dt>Pemeriksaan</dt><dd>${angka(u.berhasil)} dari ${angka(u.jumlah_cek)} berhasil · ${angka(u.insiden)} gangguan</dd>
+  <dt>Waktu buka rata-rata</dt><dd>${u.latensi_median_ms ?? "–"} milidetik</dd>
+  <dt>Cek terakhir</dt><dd>${esc(waktu(u.cek_terakhir))} ${u.terakhir_ok ? '<span class="lencana baik">normal</span>' : '<span class="lencana tinggi">gangguan</span>'}</dd></dl>`
+  : `<p class="pesan">${esc(u.catatan || "Belum ada catatan pemeriksaan.")} Dashboard diperiksa otomatis setiap jam.</p>`;
+
+// Layanan
+const skm = L.skm || {};
+const p = L.pengaduan || {};
+const tautan = meta?.layanan || {};
+document.getElementById("layanan").innerHTML = `
+  <p><a class="tombol" href="${esc(tautan.url_survei_eksternal || tautan.url_survei || "#")}">Isi survei kepuasan</a>
+     <a class="tombol" href="${esc(tautan.url_pengaduan_eksternal || tautan.url_pengaduan || "#")}">Sampaikan pengaduan</a></p>
+  ${skm.ikm ? `<p style="margin-top:10px"><strong>Nilai kepuasan ${angka(skm.ikm, 2)}</strong>, mutu ${esc(skm.mutu)} (${esc(skm.kinerja)}), ${skm.responden} responden.
+     Yang paling rendah: ${esc(skm.unsur_terendah)}.</p>
+     <div class="gulir-tabel"><table><thead><tr><th>Yang dinilai</th><th class="angka">Nilai rata-rata (1 sampai 4)</th></tr></thead><tbody>
+     ${skm.nrr_per_unsur.map((x) => `<tr><td>${esc(x.kode)}. ${esc(x.unsur)}</td><td class="angka">${angka(x.nrr, 2)}</td></tr>`).join("")}</tbody></table></div>`
+    : `<p class="kosong" style="margin-top:10px">${esc(L.catatan_ikm || "Belum ada responden survei.")}</p>`}
+  <h3 style="margin-top:14px">Pengaduan</h3>
+  ${p.total ? `<p>${p.total} pengaduan · ${p.terbuka} masih terbuka · ${persen(p.ditanggapi_persen, 0)} sudah ditanggapi · rata-rata selesai ${p.median_hari_selesai ?? "–"} hari</p>
+     <ul>${p.terbaru.map((x) => `<li><a href="${esc(x.url)}">${esc(x.judul)}</a> <span class="meta-kecil">${esc(tgl(x.dibuat))} · ${x.status === "open" ? "terbuka" : "selesai"}</span></li>`).join("")}</ul>`
+    : `<p class="kosong">${esc(L.catatan_pengaduan || "Belum ada pengaduan.")}</p>`}
+  <p class="meta-kecil">Nilai kepuasan (IKM) dihitung sesuai PermenPANRB No. 14 Tahun 2017. Survei dan pengaduan lewat GitHub bisa dilihat publik.</p>`;
+</script>
+</body>
+</html>
