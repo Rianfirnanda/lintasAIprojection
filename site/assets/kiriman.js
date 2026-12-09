@@ -251,3 +251,9 @@ export async function pantauUatAdmin(saatBerubah, saatGagal = () => {}) {
     id: d.id, ...d.data(), diterima: jam(d.data().diterima),
   }))), saatGagal);
 }
+
+/** Hapus satu dokumen hasil e-Form UAT (lbp_uat/{id}). Hanya diizinkan untuk peran Administrator oleh aturan Firestore. */
+export async function hapusUatAdmin(id) {
+  const { fb, db } = await siap();
+  await denganBatasWaktu(fb.deleteDoc(fb.doc(db, "lbp_uat", id)));
+}

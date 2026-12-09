@@ -300,6 +300,7 @@ if (!adalahAdmin) {
     $("u-rekap-csv").disabled = baris.length === 0;
     $("u-rekap-isi").innerHTML = baris.length
       ? baris.map((d) => {
+          const idDok = d.id || d.id_klien || "";
           const skor = skorSUS(d.skor);
           const catatan = [d.kendala ? `<b>Kendala:</b> ${esc(d.kendala)}` : "", d.saran ? `<b>Saran:</b> ${esc(d.saran)}` : ""].filter(Boolean).join("<br>") || '<span class="meta-kecil">–</span>';
           const lencana = d.kesimpulan === "layak" ? "baik" : d.kesimpulan === "belum_layak" ? "tinggi" : "sedang";
@@ -311,9 +312,10 @@ if (!adalahAdmin) {
             <td class="angka">${esc(skor == null ? "–" : String(skor))}</td>
             <td><span class="lencana ${lencana}">${esc(TEKS_KESIMPULAN[d.kesimpulan] || "–")}</span></td>
             <td class="uat-rekap-catatan">${catatan}</td>
+            <td><button type="button" class="tombol uat-hapus" data-hapus-uat="${esc(idDok)}">Hapus</button></td>
           </tr>`;
         }).join("")
-      : `<tr><td colspan="7" class="meta-kecil">${pilih ? "Belum ada kiriman untuk peran yang dipilih." : "Belum ada kiriman UAT yang tercatat."}</td></tr>`;
+      : `<tr><td colspan="8" class="meta-kecil">${pilih ? "Belum ada kiriman untuk peran yang dipilih." : "Belum ada kiriman UAT yang tercatat."}</td></tr>`;
   }
 
   filterPeran.addEventListener("change", gambarRekapAdmin);
@@ -325,13 +327,47 @@ if (!adalahAdmin) {
     unduhTeks(`rekap-uat${akhiran}-${hariIni()}.csv`, keCSV(KOLOM_REKAP_CSV, barisRekapCSV(baris)));
   });
 
+  $("u-rekap-isi").addEventListener("click", async (e) => {
+    const tombol = e.target.closest("[data-hapus-uat]");
+    const idDok = tombol?.dataset.hapusUat;
+    if (!idDok) return;
+    const d = semuaRekap.find((x) => (x.id || x.id_klien) === idDok);
+    if (!d) return;
+    const nama = d.penguji || "responden";
+    const waktu = formatWaktuRekap(d);
+    if (!confirm(`Hapus kiriman UAT dari ${nama} (${waktu})? Data yang dihapus tidak dapat dikembalikan.`)) return;
+    tombol.disabled = true;
+    tombol.textContent = "Menghapus…";
+    $("u-rekap-galat").hidden = true;
+    if (lewatFirebase) {
+      try {
+        const { hapusUatAdmin } = await import("./kiriman.js");
+        await hapusUatAdmin(idDok);
+        semuaRekap = semuaRekap.filter((x) => (x.id || x.id_klien) !== idDok);
+        gambarRekapAdmin();
+      } catch (err) {
+        const { pesanKiriman } = await import("./kiriman.js");
+        const g = $("u-rekap-galat");
+        g.textContent = `Gagal menghapus kiriman UAT: ${pesanKiriman(err)}`;
+        g.hidden = false;
+        tombol.disabled = false;
+        tombol.textContent = "Hapus";
+      }
+    } else {
+      simpanAntrean(antrean().filter((x) => x.data.id_klien !== idDok));
+      semuaRekap = semuaRekap.filter((x) => (x.id || x.id_klien) !== idDok);
+      gambarRiwayat();
+      gambarRekapAdmin();
+    }
+  });
+
   if (lewatFirebase) {
-    $("u-rekap-ket").textContent = "Memuat seluruh kiriman responden dari Firestore secara langsung (khusus Administrator).";
+    $("u-rekap-ket").textContent = "Memuat seluruh kiriman responden…";
     import("./kiriman.js").then(({ pantauUatAdmin, pesanKiriman }) => pantauUatAdmin(
       (daftar) => {
         semuaRekap = daftar;
         $("u-rekap-galat").hidden = true;
-        $("u-rekap-ket").textContent = `Menampilkan seluruh kiriman responden dari Firestore (${daftar.length} kiriman).`;
+        $("u-rekap-ket").textContent = "Menampilkan seluruh kiriman responden.";
         gambarRekapAdmin();
       },
       (err) => {
@@ -341,7 +377,7 @@ if (!adalahAdmin) {
       },
     ));
   } else {
-    $("u-rekap-ket").textContent = "Mode lokal tanpa Firebase: menampilkan kiriman yang tersimpan di perangkat ini. Setelah tersambung Firebase, panel ini otomatis membaca seluruh responden dari Firestore.";
+    $("u-rekap-ket").textContent = "Menampilkan seluruh kiriman responden.";
     const muatLokal = () => {
       semuaRekap = antrean().slice().reverse().map((x) => ({ ...x.data, diterima: new Date(x.waktu) }));
       gambarRekapAdmin();

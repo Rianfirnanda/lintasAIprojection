@@ -290,8 +290,8 @@ service cloud.firestore {
     }
 
     // Hasil uji penerimaan pengguna (UAT) e-Form oleh pengguna akhir. Semua akun aktif boleh mengirim (penguji bisa
-    // TPID atau peran non-admin lain, jadi tidak dibatasi izin halaman). ID dokumen = id_klien. Tidak bisa diubah atau
-    // dihapus. Dibaca pemiliknya atau Administrator.
+    // TPID atau peran non-admin lain, jadi tidak dibatasi izin halaman). ID dokumen = id_klien. Tidak bisa diubah;
+    // hanya Administrator yang boleh menghapus. Dibaca pemiliknya atau Administrator.
     match /lbp_uat/{id} {
       allow read: if (masuk() && resource.data.oleh_uid == request.auth.uid) || adminAktif();
       allow create: if aktif()
@@ -311,7 +311,8 @@ service cloud.firestore {
         && baru().kesimpulan in ['layak', 'layak_dengan_catatan', 'belum_layak']
         && baru().get('oleh_email', request.auth.token.email) == request.auth.token.email
         && baru().diterima == request.time && stempel();
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if adminAktif();
     }
 
     // Kebijakan atau intervensi TPID beserta varian yang disasar. Dampaknya dinilai mesin dari harga sebelum dan sesudah.

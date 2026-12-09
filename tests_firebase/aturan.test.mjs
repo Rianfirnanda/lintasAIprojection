@@ -143,7 +143,7 @@ test("koleksi lain di luar lbp_ tidak dibuka oleh aturan ini", async () => {
 });
 
 
-test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, dan dokumen tidak bisa diubah", async () => {
+test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, tidak bisa diubah, dan hanya admin yang bisa menghapus", async () => {
   await isi("t1", { email: "t1@contoh.go.id", nama: "T", status: "aktif", peran: "tpid", halaman: null });
   await isi("t2", { email: "t2@contoh.go.id", nama: "T2", status: "aktif", peran: "tpid", halaman: null });
   await isi("p1", { email: "p1@contoh.go.id", nama: "Pengelola", status: "aktif", peran: "analis", halaman: ["pengguna.html"] });
@@ -154,17 +154,24 @@ test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, dan doku
     kesimpulan: "layak", nps: 9, oleh_uid: uid, diterima: serverTimestamp(), diperbarui: serverTimestamp(),
   });
   const ref = doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-1");
+  const refT2 = doc(db("t2", "t2@contoh.go.id"), "lbp_uat", "u-1");
+  const refP1 = doc(db("p1", "p1@contoh.go.id"), "lbp_uat", "u-1");
+  const refAdm = doc(db("adm", "adm@contoh.go.id"), "lbp_uat", "u-1");
   await assertSucceeds(setDoc(ref, uat("t1", "u-1")));
   await assertFails(setDoc(doc(db("w1", "w1@contoh.go.id"), "lbp_uat", "u-2"), uat("w1", "u-2")));
   await assertFails(setDoc(doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-3"), { ...uat("t1", "u-3"), nps: 11 }));
   await assertFails(setDoc(doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-4"), { ...uat("t1", "u-4"), kesimpulan: "bebas" }));
   await assertFails(updateDoc(ref, { saran: "ubah" }));
+  await assertFails(updateDoc(refAdm, { saran: "ubah" }));
   await assertFails(deleteDoc(ref));
+  await assertFails(deleteDoc(refT2));
+  await assertFails(deleteDoc(refP1));
   await assertSucceeds(getDoc(ref));
-  await assertFails(getDoc(doc(db("t2", "t2@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertFails(getDoc(refT2));
   await assertFails(getDocs(collection(db("t2", "t2@contoh.go.id"), "lbp_uat")));
-  await assertFails(getDoc(doc(db("p1", "p1@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertFails(getDoc(refP1));
   await assertFails(getDocs(collection(db("p1", "p1@contoh.go.id"), "lbp_uat")));
-  await assertSucceeds(getDoc(doc(db("adm", "adm@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertSucceeds(getDoc(refAdm));
   await assertSucceeds(getDocs(collection(db("adm", "adm@contoh.go.id"), "lbp_uat")));
+  await assertSucceeds(deleteDoc(refAdm));
 });

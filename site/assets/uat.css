@@ -123,3 +123,4 @@
 .uat-rekap-pil b { color: var(--ink); }
 .uat-rekap-catatan { max-width: 320px; font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
 .uat-rekap-catatan b { color: var(--ink); }
+.uat-hapus:hover { border-color: var(--critical); color: var(--critical); }
