@@ -61,8 +61,40 @@ test("e-Form UAT terbuka untuk semua peran, bukan halaman khusus admin", () => {
   assert.ok(!bolehAkses("tpid", "pengaturan.html", null), "halaman admin tetap tertutup");
 });
 
-test("menu Laporan: e-Form UAT tepat di bawah Akurasi", async () => {
-  const src = await import("node:fs").then((f) => f.readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8"));
-  assert.match(src, /label: "Laporan", isi: \["laporan\.html", "kebijakan\.html", "kinerja\.html", "model\.html", "uat\.html"\]/);
-  assert.ok(menuPeran("tpid").lainnya.some((m) => m.href === "uat.html"));
+test("menu navigasi: e-Form UAT muncul di semua peran (dropdown Laporan atau tautan langsung)", async () => {
+  const fs = await import("node:fs");
+  const appSrc = fs.readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  assert.match(appSrc, /label: "Laporan", isi: \["laporan\.html", "kebijakan\.html", "kinerja\.html", "model\.html", "uat\.html"\]/);
+  assert.match(appSrc, /"uat\.html": "User Acceptance Testing · Uji coba dari sisi pengguna"/);
+
+  const isiLaporan = ["laporan.html", "kebijakan.html", "kinerja.html", "model.html", "uat.html"];
+  const grupLaporan = (peran, izin = null) => {
+    const { utama, lainnya } = menuPeran(peran, izin);
+    const boleh = new Set([...utama, ...lainnya].map((m) => m.href));
+    return isiLaporan.filter((h) => boleh.has(h));
+  };
+
+  // Peran dengan dropdown Laporan: admin, analis, tpid, dan masyarakat (memuat Laporan + e-Form UAT)
+  for (const peran of ["admin", "analis", "tpid", "masyarakat"]) {
+    const isi = grupLaporan(peran);
+    assert.ok(isi.length >= 2 && isi.includes("uat.html"), `${peran} harus menampilkan dropdown Laporan berisi uat.html`);
+  }
+  // Peran tanpa menu Laporan lain (petugas, operator): grup berisi 1 item (uat.html) -> tautan langsung di navbar
+  for (const peran of ["petugas", "operator"]) {
+    assert.deepEqual(grupLaporan(peran), ["uat.html"], `${peran} harus menampilkan tautan langsung e-Form UAT di navbar`);
+  }
+  // Bahkan dengan izin pribadi terbatas, e-Form UAT tetap tampil di navbar
+  assert.deepEqual(grupLaporan("petugas", ["input.html"]), ["uat.html"]);
+});
+
+test("halaman uat.html memuat kepanjangan UAT dan bebas badge status koneksi", async () => {
+  const fs = await import("node:fs");
+  const html = fs.readFileSync(new URL("../site/uat.html", import.meta.url), "utf8");
+  const js = fs.readFileSync(new URL("../site/assets/uat.js", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("../site/assets/uat.css", import.meta.url), "utf8");
+  assert.match(html, /<title>e-Form UAT \(User Acceptance Testing\)/);
+  assert.match(html, /<h1>e-Form UAT \(User Acceptance Testing\)<\/h1>/);
+  assert.doesNotMatch(html, /uat-status/);
+  assert.doesNotMatch(js, /uat-status|Tersambung ke Firestore/);
+  assert.doesNotMatch(css, /\.uat-status/);
 });

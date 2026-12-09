@@ -172,9 +172,6 @@ function ketKirim() {
   $("u-ket-kirim").textContent = lewatFirebase
     ? "Hasil dikirim langsung ke sistem dan hanya dapat dibaca oleh Anda serta admin. Setelah terkirim, isian tidak dapat diubah."
     : "Anda sedang memakai mode lokal tanpa Firebase: hasil disimpan di perangkat ini dan dapat diunduh sebagai CSV. Pengiriman ke sistem aktif setelah Firebase tersambung dan Anda masuk dengan Google.";
-  const s = $("uat-status");
-  s.textContent = lewatFirebase ? "Tersambung ke Firestore" : "Mode lokal (belum tersambung Firebase)";
-  s.classList.toggle("daring", lewatFirebase);
 }
 
 function tampilkanGalat(daftar) {

@@ -313,7 +313,7 @@ const KET_MENU = {
   "dasbor.html": "Ringkasan untuk rapat", "harga.html": "Harga tiap komoditas", "sinyal.html": "Harga yang perlu diwaspadai",
   "berita.html": "Kabar harga dari media lokal", "input.html": "Isi harga dari pasar", "kualitas.html": "Periksa data sebelum dipakai",
   "sumber.html": "Asal data dan AI Data Finder", "kamus.html": "Arti istilah dan satuan", "laporan.html": "Mingguan sampai tahunan",
-  "kebijakan.html": "Rekomendasi dan tindak lanjut TPID", "kinerja.html": "Target kinerja program", "model.html": "Ketepatan prakiraan", "uat.html": "Uji coba dari sisi pengguna",
+  "kebijakan.html": "Rekomendasi dan tindak lanjut TPID", "kinerja.html": "Target kinerja program", "model.html": "Ketepatan prakiraan", "uat.html": "User Acceptance Testing · Uji coba dari sisi pengguna",
   "pengaturan.html": "Atur sistem dan jalankan proses", "pengguna.html": "Akun, peran, dan izin",
 };
 
@@ -389,6 +389,9 @@ export async function pasangKerangka(aktif) {
   const { utama: menuUtama, lainnya } = menuPeran(peran, izinAktif());
   const boleh = new Set([...menuUtama, ...lainnya].map((m) => m.href));
   const LABEL = Object.fromEntries([...menuUtama, ...lainnya].map((m) => [m.href, m.label]));
+  // Pastikan e-Form UAT selalu muncul di navigasi untuk semua peran (di dropdown Laporan atau tautan langsung).
+  boleh.add("uat.html");
+  if (!LABEL["uat.html"]) LABEL["uat.html"] = "e-Form UAT";
   // Menu dikelompokkan supaya bilah atas ringkas: paling banyak lima tombol. Kelompok yang isinya satu halaman tampil
   // sebagai tautan biasa; halaman Info masuk ke menu akun bila sudah masuk.
   const masuk = Boolean(pengguna);

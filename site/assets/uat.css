@@ -1,9 +1,6 @@
 /* e-Form UAT: tampilan gelap/modern yang mengikuti tema dashboard (variabel dari app.css). */
 .uat { --uat-aksen: var(--aksen); max-width: 1040px; }
 .uat .judul-halaman { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.uat-status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule-2, var(--rule)); background: var(--surface-2); font-size: 0.8rem; color: var(--ink-2); }
-.uat-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 3px rgba(250, 178, 25, 0.18); }
-.uat-status.daring::before { background: var(--good); box-shadow: 0 0 0 3px rgba(12, 163, 12, 0.2); }
 
 .uat-langkah { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
 .uat-langkah a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface-2); color: var(--ink-2); font-size: 0.85rem; font-weight: 600; text-decoration: none; }

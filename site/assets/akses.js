@@ -55,7 +55,7 @@ export const PERAN = {
 };
 
 export const URUT_PERAN = ["masyarakat", "petugas", "operator", "analis", "tpid", "admin"];
-export const HALAMAN_BEBAS = ["index.html", "tentang.html", "masuk.html", "kamus.html"];
+export const HALAMAN_BEBAS = ["index.html", "tentang.html", "masuk.html", "kamus.html", "uat.html"];
 export const SEMUA_HALAMAN = Object.values(M).map((x) => x[0]);
 export const DAFTAR_HALAMAN = Object.values(M).map(([href, label]) => ({ href, label }));
 
