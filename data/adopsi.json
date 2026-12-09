@@ -4,8 +4,8 @@
   "mulai": "2026-10-02",
   "per_peran": {
     "admin": {
-      "aktif_30_hari": 4,
-      "akun": 5
+      "aktif_30_hari": 5,
+      "akun": 6
     },
     "analis": {
       "aktif_30_hari": 0,
@@ -16,8 +16,8 @@
       "akun": 3
     },
     "tpid": {
-      "aktif_30_hari": 3,
-      "akun": 5
+      "aktif_30_hari": 2,
+      "akun": 4
     }
   },
   "periode_hari": 30
