@@ -299,7 +299,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 const GRUP_MENU = [
   { label: "Pantau", isi: ["dasbor.html", "harga.html", "sinyal.html", "berita.html"] },
   { label: "Data", isi: ["input.html", "kualitas.html", "sumber.html", "kamus.html"] },
-  { label: "Laporan", isi: ["laporan.html", "kebijakan.html", "kinerja.html", "model.html"] },
+  { label: "Laporan", isi: ["laporan.html", "kebijakan.html", "kinerja.html", "model.html", "uat.html"] },
   { label: "Kelola", isi: ["pengaturan.html", "pengguna.html"] },
   { label: "Info", isi: ["alur.html", "tentang.html"] },
 ];
@@ -313,7 +313,7 @@ const KET_MENU = {
   "dasbor.html": "Ringkasan untuk rapat", "harga.html": "Harga tiap komoditas", "sinyal.html": "Harga yang perlu diwaspadai",
   "berita.html": "Kabar harga dari media lokal", "input.html": "Isi harga dari pasar", "kualitas.html": "Periksa data sebelum dipakai",
   "sumber.html": "Asal data dan AI Data Finder", "kamus.html": "Arti istilah dan satuan", "laporan.html": "Mingguan sampai tahunan",
-  "kebijakan.html": "Rekomendasi dan tindak lanjut TPID", "kinerja.html": "Target kinerja program", "model.html": "Ketepatan prakiraan",
+  "kebijakan.html": "Rekomendasi dan tindak lanjut TPID", "kinerja.html": "Target kinerja program", "model.html": "Ketepatan prakiraan", "uat.html": "Uji coba dari sisi pengguna",
   "pengaturan.html": "Atur sistem dan jalankan proses", "pengguna.html": "Akun, peran, dan izin",
 };
 

@@ -141,3 +141,25 @@ test("koleksi lain di luar lbp_ tidak dibuka oleh aturan ini", async () => {
   await adminAktif();
   await assertFails(getDoc(doc(db("adm", "adm@contoh.go.id"), "koleksi_aplikasi_lain", "x")));
 });
+
+
+test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, dan dokumen tidak bisa diubah", async () => {
+  await isi("t1", { email: "t1@contoh.go.id", nama: "T", status: "aktif", peran: "tpid", halaman: null });
+  await isi("t2", { email: "t2@contoh.go.id", nama: "T2", status: "aktif", peran: "tpid", halaman: null });
+  await isi("w1", { email: "w1@contoh.go.id", nama: "W", status: "menunggu", peran: null, halaman: null });
+  await adminAktif();
+  const uat = (uid, id) => ({
+    id_klien: id, penguji: "Penguji", tanggal_uji: "2026-12-09", skenario: { s1: { hasil: "lulus" } }, skor: { a: 4 },
+    kesimpulan: "layak", nps: 9, oleh_uid: uid, diterima: serverTimestamp(), diperbarui: serverTimestamp(),
+  });
+  const ref = doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-1");
+  await assertSucceeds(setDoc(ref, uat("t1", "u-1")));
+  await assertFails(setDoc(doc(db("w1", "w1@contoh.go.id"), "lbp_uat", "u-2"), uat("w1", "u-2")));
+  await assertFails(setDoc(doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-3"), { ...uat("t1", "u-3"), nps: 11 }));
+  await assertFails(setDoc(doc(db("t1", "t1@contoh.go.id"), "lbp_uat", "u-4"), { ...uat("t1", "u-4"), kesimpulan: "bebas" }));
+  await assertFails(updateDoc(ref, { saran: "ubah" }));
+  await assertFails(deleteDoc(ref));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(db("t2", "t2@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertSucceeds(getDoc(doc(db("adm", "adm@contoh.go.id"), "lbp_uat", "u-1")));
+});

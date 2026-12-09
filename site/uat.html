@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>e-Form UAT · Takar Pangan 10•21</title>
+  <meta name="description" content="Uji penerimaan pengguna (UAT): isi identitas penguji, coba skenario, nilai kemudahan pakai, dan kirim catatan kendala serta saran.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Takar Pangan 10•21">
+  <meta property="og:title" content="e-Form UAT · Takar Pangan 10•21">
+  <meta property="og:description" content="Uji penerimaan pengguna: coba skenario, nilai kemudahan pakai, dan kirim saran.">
+  <meta property="og:image" content="assets/ikon-512.png">
+  <meta name="theme-color" content="#09121f">
+  <link rel="icon" href="assets/ikon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/font/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/uat.css">
+  <script src="assets/tema-awal.js"></script>
+</head>
+<body>
+<main class="utama uat" id="uat">
+  <div class="judul-halaman">
+    <div>
+      <h1>e-Form UAT</h1>
+      <p>Uji penerimaan dari sisi pengguna akhir. Coba fitur seperti yang Anda lakukan sehari-hari, lalu ceritakan pengalaman Anda.</p>
+    </div>
+    <span class="uat-status" id="uat-status" role="status"></span>
+  </div>
+
+  <nav class="uat-langkah" aria-label="Tahapan pengisian">
+    <a href="#u-identitas"><b>1</b>Identitas</a>
+    <a href="#u-skenario"><b>2</b>Skenario uji</a>
+    <a href="#u-nilai"><b>3</b>Kemudahan pakai</a>
+    <a href="#u-catatan"><b>4</b>Kendala dan saran</a>
+  </nav>
+
+  <form id="uat-form" novalidate autocomplete="off">
+    <section class="kartu uat-kartu" id="u-identitas" aria-labelledby="j-identitas">
+      <div class="kartu-kepala"><div><h2 id="j-identitas">1. Identitas penguji</h2><p>Dipakai untuk menindaklanjuti masukan. Hanya Anda dan admin yang dapat melihat isian ini.</p></div></div>
+      <div class="form-grid">
+        <label>Nama lengkap<input type="text" id="u-nama" maxlength="80" required autocomplete="name"></label>
+        <label>Instansi atau unit kerja<input type="text" id="u-instansi" maxlength="100" placeholder="mis. Bappeda, Disperindag, BPS, KPw BI"></label>
+        <label>Jabatan<input type="text" id="u-jabatan" maxlength="80"></label>
+        <label>Peran saat menguji<select id="u-peran"></select></label>
+        <label>Kontak (surel atau WhatsApp)<input type="text" id="u-kontak" maxlength="100" inputmode="email"></label>
+        <label>Tanggal uji<input type="date" id="u-tanggal" required></label>
+        <label>Perangkat yang dipakai<select id="u-perangkat">
+          <option value="laptop">Laptop atau komputer</option>
+          <option value="ponsel">Ponsel</option>
+          <option value="tablet">Tablet</option>
+          <option value="layar_rapat">Layar rapat atau videotron</option>
+        </select></label>
+        <label>Peramban<input type="text" id="u-peramban" maxlength="80"></label>
+      </div>
+    </section>
+
+    <section class="kartu uat-kartu" id="u-skenario" aria-labelledby="j-skenario">
+      <div class="kartu-kepala">
+        <div><h2 id="j-skenario">2. Skenario uji</h2><p>Buka halaman yang disebut, ikuti langkahnya, lalu pilih hasilnya. Lewati yang bukan tugas Anda dengan memilih <em>Tidak diuji</em>.</p></div>
+        <div class="uat-kemajuan" aria-live="polite"><b id="u-diisi">0</b><span id="u-dari">/ 0</span><i><u id="u-bar"></u></i></div>
+      </div>
+      <ol class="uat-daftar" id="u-daftar"></ol>
+    </section>
+
+    <section class="kartu uat-kartu" id="u-nilai" aria-labelledby="j-nilai">
+      <div class="kartu-kepala">
+        <div><h2 id="j-nilai">3. Penilaian kemudahan pakai</h2><p>Seberapa Anda setuju dengan tiap pernyataan? <b>1</b> = sangat tidak setuju, <b>5</b> = sangat setuju.</p></div>
+        <div class="uat-skor" id="u-skor" aria-live="polite"><span>Skor kemudahan pakai</span><b>–</b><small>dari 100</small></div>
+      </div>
+      <div class="uat-likert" id="u-likert"></div>
+      <h3 class="uat-sub">Penilaian per aspek</h3>
+      <div class="uat-likert" id="u-aspek"></div>
+      <fieldset class="uat-nps">
+        <legend>Seberapa besar kemungkinan Anda merekomendasikan Takar Pangan kepada rekan kerja? <small>0 = tidak mungkin, 10 = sangat mungkin</small></legend>
+        <div class="uat-nps-baris" id="u-nps"></div>
+      </fieldset>
+    </section>
+
+    <section class="kartu uat-kartu" id="u-catatan" aria-labelledby="j-catatan">
+      <div class="kartu-kepala"><div><h2 id="j-catatan">4. Kendala dan saran</h2><p>Tulis dengan bahasa sehari-hari. Sebutkan nama halaman bila perlu.</p></div></div>
+      <div class="form-grid">
+        <label class="uat-lebar">Kendala yang dialami<textarea id="u-kendala" rows="4" maxlength="1500" placeholder="mis. Di halaman Harga, tombol unduh tidak muncul di ponsel."></textarea><small class="uat-hitung" data-untuk="u-kendala"></small></label>
+        <label class="uat-lebar">Saran perbaikan<textarea id="u-saran" rows="4" maxlength="1500" placeholder="mis. Tambahkan ringkasan satu kalimat di bagian atas Dashboard."></textarea><small class="uat-hitung" data-untuk="u-saran"></small></label>
+      </div>
+      <fieldset class="uat-kesimpulan">
+        <legend>Menurut Anda, apakah sistem ini layak dipakai?</legend>
+        <label><input type="radio" name="u-kesimpulan" value="layak"><span><b>Layak dipakai</b><small>Siap dipakai untuk pekerjaan nyata.</small></span></label>
+        <label><input type="radio" name="u-kesimpulan" value="layak_dengan_catatan"><span><b>Layak dengan catatan</b><small>Bisa dipakai bila catatan di atas diperbaiki.</small></span></label>
+        <label><input type="radio" name="u-kesimpulan" value="belum_layak"><span><b>Belum layak</b><small>Ada kendala utama yang menghambat.</small></span></label>
+      </fieldset>
+    </section>
+
+    <section class="kartu uat-kartu uat-kirim" aria-labelledby="j-kirim">
+      <h2 id="j-kirim">Kirim hasil uji</h2>
+      <p class="meta-kecil" id="u-ket-kirim"></p>
+      <div class="pesan galat" id="u-galat" role="alert" hidden></div>
+      <div class="baris-kontrol">
+        <button class="tombol utama-aksi" type="submit" id="u-kirim">Kirim hasil UAT</button>
+        <button class="tombol" type="button" id="u-unduh">Unduh salinan (CSV)</button>
+        <button class="tombol" type="button" id="u-kosong">Kosongkan isian</button>
+        <span class="meta-kecil" id="u-draf" role="status"></span>
+      </div>
+    </section>
+  </form>
+
+  <section class="kartu uat-kartu" id="u-riwayat" aria-labelledby="j-riwayat" hidden>
+    <div class="kartu-kepala"><div><h2 id="j-riwayat">Kiriman Anda di perangkat ini</h2><p>Kiriman yang belum sampai akan dicoba lagi saat Anda menekan <em>Kirim ulang</em>.</p></div></div>
+    <div class="gulir-tabel"><table><thead><tr><th>Waktu</th><th>Penguji</th><th class="angka">Skor</th><th>Kesimpulan</th><th>Status</th><th></th></tr></thead><tbody id="u-riwayat-isi"></tbody></table></div>
+  </section>
+</main>
+
+<script type="module" src="assets/uat.js"></script>
+</body>
+</html>

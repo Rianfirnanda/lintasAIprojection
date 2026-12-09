@@ -128,6 +128,7 @@ Di panel Pengaturan, tekan **Perbarui data dan dashboard sekarang**, atau tunggu
 | TPID, analis | Kebijakan | **Setujui** atau **Tolak** rekomendasi langkah, **Catat kebijakan** yang dijalankan, dan **Catat rapat** TPID. Dampak kebijakan dinilai otomatis: berpengaruh, tidak berpengaruh, atau netral. |
 | Admin | Pengaturan | Ubah isian, isi kunci AI dan notifikasi, tekan **Jalankan sekarang**. Tanpa token GitHub. |
 | Admin | Pengguna | Setujui akun, atur peran dan izin. |
+| Semua peran (penguji end user) | Laporan → e-Form UAT | Isi identitas, uji skenario, nilai kemudahan pakai, tulis kendala dan saran, tekan **Kirim hasil UAT**. Lihat [e-Form UAT](#e-form-uat-uji-penerimaan-pengguna). |
 
 Cara kerjanya:
 
@@ -168,6 +169,29 @@ Kunci Firebase (`FIREBASE_*`) tetap di GitHub Secrets karena mesin membutuhkanny
 private, penjaga yang berjalan terus akan menghabiskan kuota gratis 2.000 menit dalam beberapa hari, jadi harus diganti
 pemicu lain. Tiap pemeriksaan membaca sekitar 12 dokumen Firestore, kira-kira 9.000 baca per hari dari kuota gratis
 50.000.
+
+## e-Form UAT (uji penerimaan pengguna)
+
+Halaman `site/uat.html` (menu **Laporan → e-Form UAT**, tepat di bawah Akurasi) dipakai penguji end user, misalnya anggota
+TPID, untuk menilai sistem dari sisi pengguna. Isinya: identitas penguji, 14 skenario uji (Lulus, Sebagian, Gagal, Tidak
+diuji), 10 pernyataan kemudahan pakai (System Usability Scale, skor 0 sampai 100) ditambah 3 aspek dan skor rekomendasi
+0 sampai 10, lalu kendala, saran, dan kesimpulan kelayakan.
+
+- **Akses:** terbuka untuk semua peran yang sudah masuk (bukan halaman admin), termasuk akun yang izin halamannya diatur
+  sendiri. Logika ada di `site/assets/akses.js` (`HALAMAN_UAT`). Halaman Pengaturan dan Pengguna tetap khusus admin.
+- **Penyimpanan:** koleksi Firestore `lbp_uat`, satu dokumen per kiriman (ID = `id_klien`, tidak bisa diubah atau dihapus).
+  Aturan di `firestore.rules`: akun aktif boleh mengirim; yang boleh membaca hanya pengirim, admin, dan pengelola akun.
+  Mesin pengolah tidak membaca koleksi ini; untuk rekap, ekspor dari Firebase Console atau pakai salinan CSV dari halaman.
+- **Tanpa Firebase (mode lokal):** hasil disimpan di perangkat (`localStorage`) dan bisa diunduh sebagai CSV. Draf isian
+  tersimpan otomatis di perangkat.
+- **Saat terbit:** bila `FIREBASE_TERBITKAN_ATURAN` = `tidak`, salin blok `match /lbp_uat/{id}` dari `firestore.rules` ke
+  aturan yang aktif di Firebase Console, lalu **Publish**. Tanpa itu, tombol Kirim akan menampilkan "Ditolak" meski login
+  berhasil.
+- **Alamat:** hosting memakai target `lbp` (`firebase.json`); nama situsnya diisi lewat `FIREBASE_HOSTING_SITE`. Untuk
+  `https://takarpangan.web.app`, isi nilainya `takarpangan`, dan pastikan `takarpangan.web.app` serta
+  `takarpangan.firebaseapp.com` ada di Authentication → Settings → Authorized domains. Berkas `.firebaserc` tidak ikut
+  repositori (diabaikan git); pipeline yang menyiapkannya saat terbit.
+- **Uji:** `node --test tests_js/uat.test.mjs` (logika formulir) dan `npm run uji:aturan` (aturan Firestore, butuh Java 11+).
 
 ## Yang perlu diketahui
 

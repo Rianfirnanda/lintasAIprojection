@@ -211,3 +211,31 @@ export async function pantauHargaMasuk(sejakIso, saatBerubah, saatGagal = () => 
   const q = fb.query(fb.collection(db, "lbp_harga"), fb.where("diterima", ">", sejak), fb.orderBy("diterima", "desc"), fb.limit(200));
   return fb.onSnapshot(q, (snap) => saatBerubah(snap.docs.map((d) => ({ id: d.id, ...d.data(), diterima: jam(d.data().diterima) }))), saatGagal);
 }
+
+/**
+ * Kirim hasil e-Form UAT (uji penerimaan oleh pengguna akhir). ID dokumen = id_klien, jadi aman dikirim ulang: bila
+ * ternyata sudah sampai, dianggap terkirim. Semua akun aktif boleh mengirim; hasilnya hanya terbaca oleh pengirim dan admin.
+ */
+export async function kirimUat(h) {
+  const { fb, db, user } = await siap();
+  const ref = fb.doc(db, "lbp_uat", h.id_klien);
+  const skenario = Object.fromEntries(Object.entries(h.skenario || {}).slice(0, 30)
+    .map(([k, v]) => [teks(k, 20), { hasil: teks(v?.hasil, 20), catatan: teks(v?.catatan, 300) }]));
+  const skor = Object.fromEntries(Object.entries(h.skor || {}).slice(0, 15)
+    .map(([k, v]) => [teks(k, 20), Math.max(1, Math.min(5, Math.round(Number(v) || 0)))]));
+  const data = {
+    id_klien: h.id_klien, penguji: teks(h.penguji, 80), instansi: teks(h.instansi, 100), jabatan: teks(h.jabatan, 80),
+    peran_uji: teks(h.peran_uji, 30), kontak: teks(h.kontak, 100), perangkat: teks(h.perangkat, 40), peramban: teks(h.peramban, 80),
+    tanggal_uji: h.tanggal_uji, skenario, skor, kendala: teks(h.kendala, 1500), saran: teks(h.saran, 1500),
+    kesimpulan: h.kesimpulan, oleh_uid: user.uid, oleh_email: user.email, diterima: fb.serverTimestamp(), diperbarui: fb.serverTimestamp(),
+  };
+  if (Number.isInteger(h.nps) && h.nps >= 0 && h.nps <= 10) data.nps = h.nps;
+  try {
+    await denganBatasWaktu(fb.setDoc(ref, data));
+  } catch (e) {
+    if (!izinDitolak(e)) throw e;
+    // Kiriman ulang pada dokumen yang sudah ada ditolak aturan (tidak bisa diubah). Cek apakah memang sudah ada.
+    const ada = await denganBatasWaktu(fb.getDoc(ref)).catch(() => null);
+    if (!ada?.exists()) throw e;
+  }
+}

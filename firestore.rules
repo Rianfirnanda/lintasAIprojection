@@ -289,6 +289,31 @@ service cloud.firestore {
         && stempel();
     }
 
+    // Hasil uji penerimaan pengguna (UAT) e-Form oleh pengguna akhir. Semua akun aktif boleh mengirim (penguji bisa
+    // TPID atau peran non-admin lain, jadi tidak dibatasi izin halaman). ID dokumen = id_klien. Tidak bisa diubah atau
+    // dihapus. Dibaca pemiliknya, admin, atau pengelola akun.
+    match /lbp_uat/{id} {
+      allow read: if (masuk() && resource.data.oleh_uid == request.auth.uid) || adminAktif() || kelolaPengguna();
+      allow create: if aktif()
+        && baru().keys().hasAll(['id_klien', 'penguji', 'tanggal_uji', 'skenario', 'skor', 'kesimpulan', 'oleh_uid', 'diterima', 'diperbarui'])
+        && baru().keys().hasOnly(['id_klien', 'penguji', 'tanggal_uji', 'skenario', 'skor', 'kesimpulan', 'oleh_uid', 'diterima', 'diperbarui',
+                                  'instansi', 'jabatan', 'peran_uji', 'kontak', 'perangkat', 'peramban', 'nps', 'kendala', 'saran', 'oleh_email'])
+        && baru().id_klien == id && id.size() <= 80
+        && teksPendek(baru().penguji, 80) && baru().penguji.size() >= 1
+        && teksPendek(baru().get('instansi', ''), 100) && teksPendek(baru().get('jabatan', ''), 80)
+        && teksPendek(baru().get('peran_uji', ''), 30) && teksPendek(baru().get('kontak', ''), 100)
+        && teksPendek(baru().get('perangkat', ''), 40) && teksPendek(baru().get('peramban', ''), 80)
+        && tanggalSah(baru().tanggal_uji)
+        && baru().skenario is map && baru().skenario.size() <= 30
+        && baru().skor is map && baru().skor.size() <= 15
+        && (!('nps' in baru()) || (baru().nps is int && baru().nps >= 0 && baru().nps <= 10))
+        && teksPendek(baru().get('kendala', ''), 1500) && teksPendek(baru().get('saran', ''), 1500)
+        && baru().kesimpulan in ['layak', 'layak_dengan_catatan', 'belum_layak']
+        && baru().get('oleh_email', request.auth.token.email) == request.auth.token.email
+        && baru().diterima == request.time && stempel();
+      allow update, delete: if false;
+    }
+
     // Kebijakan atau intervensi TPID beserta varian yang disasar. Dampaknya dinilai mesin dari harga sebelum dan sesudah.
     match /lbp_kebijakan/{id} {
       allow read: if bolehKebijakan();

@@ -15,6 +15,7 @@ const M = {
   cek: ["kualitas.html", "Cek Data"],
   dasbor: ["dasbor.html", "Dashboard Internal"],
   akurasi: ["model.html", "Akurasi"],
+  uat: ["uat.html", "e-Form UAT"],
   sumber: ["sumber.html", "Sumber"],
   berita: ["berita.html", "Berita Lokal"],
   catat: ["input.html", "Catat Harga"],
@@ -28,28 +29,28 @@ const M = {
 export const PERAN = {
   masyarakat: {
     nama: "Masyarakat", ikon: "orang", ringkas: "Lihat harga dan laporan mingguan", judulBeranda: "Harga Hari Ini",
-    menu: ["beranda", "harga", "laporan", "tentang"], lainnya: ["kamus"],
+    menu: ["beranda", "harga", "laporan", "tentang"], lainnya: ["uat", "kamus"],
   },
   petugas: {
     nama: "Petugas Lapangan", ikon: "toko", ringkas: "Catat harga di pasar", judulBeranda: "Tugas Hari Ini",
-    menu: ["beranda", "catat", "harga", "tentang"], lainnya: ["kamus"],
+    menu: ["beranda", "catat", "harga", "tentang"], lainnya: ["uat", "kamus"],
   },
   operator: {
     nama: "Operator Data", ikon: "database", ringkas: "Kelola berkas dan cek mutu data", judulBeranda: "Kondisi Data",
-    menu: ["beranda", "cek", "sumber", "harga", "tentang"], lainnya: ["berita", "kamus"],
+    menu: ["beranda", "cek", "sumber", "harga", "tentang"], lainnya: ["uat", "berita", "kamus"],
   },
   analis: {
     nama: "Analis", ikon: "cari", ringkas: "Periksa data, peringatan, dan model", judulBeranda: "Meja Analis",
-    menu: ["beranda", "dasbor", "peringatan", "cek", "akurasi", "laporan", "harga"], lainnya: ["berita", "kebijakan", "sumber", "kamus", "tentang"],
+    menu: ["beranda", "dasbor", "peringatan", "cek", "akurasi", "laporan", "harga"], lainnya: ["uat", "berita", "kebijakan", "sumber", "kamus", "tentang"],
   },
   tpid: {
     nama: "TPID", ikon: "tim", ringkas: "Pantau harga dan ambil keputusan", judulBeranda: "Dashboard TPID",
-    menu: ["beranda", "dasbor", "peringatan", "kebijakan", "laporan", "capaian", "harga"], lainnya: ["berita", "alur", "kamus", "tentang"],
+    menu: ["beranda", "dasbor", "peringatan", "kebijakan", "laporan", "capaian", "harga"], lainnya: ["uat", "berita", "alur", "kamus", "tentang"],
   },
   admin: {
     nama: "Administrator", ikon: "gembokPerisai", ringkas: "Kelola seluruh sistem", judulBeranda: "Kondisi Sistem",
     menu: ["beranda", "pengaturan", "pengguna", "peringatan", "laporan", "cek"],
-    lainnya: ["dasbor", "berita", "kebijakan", "akurasi", "harga", "capaian", "sumber", "catat", "alur", "kamus", "tentang"],
+    lainnya: ["dasbor", "berita", "kebijakan", "akurasi", "uat", "harga", "capaian", "sumber", "catat", "alur", "kamus", "tentang"],
   },
 };
 
@@ -66,6 +67,8 @@ const KUNCI_DARI_HREF = Object.fromEntries(Object.entries(M).map(([k, [href]]) =
  * tabel hak akses. Aturan Firestore yang menjaga: hanya peran Administrator yang bisa memberi hak ini.
  */
 export const HALAMAN_ADMIN = ["pengaturan.html", "pengguna.html"];
+/** e-Form UAT: bukan halaman admin. Semua peran (termasuk TPID dan non-admin) boleh membukanya untuk menguji sebagai end user. */
+export const HALAMAN_UAT = "uat.html";
 
 /**
  * Menu untuk peran tertentu. `izin` (daftar href: izin pribadi akun atau tabel hak akses) menggantikan bawaan peran;
@@ -76,6 +79,8 @@ export function menuPeran(peran, izin = null) {
   if (!Array.isArray(izin) || peran === "admin") return { utama: ubah(p.menu), lainnya: ubah(p.lainnya) };
   const boleh = new Set(izin.filter((h) => KUNCI_DARI_HREF[h]));
   boleh.add("index.html");
+  // e-Form UAT terbuka bagi semua akun yang sudah masuk (penguji end user), apa pun izin halaman pribadinya.
+  boleh.add(HALAMAN_UAT);
   const utama = p.menu.filter((k) => boleh.has(M[k][0]));
   const sisa = Object.keys(M).filter((k) => boleh.has(M[k][0]) && !utama.includes(k));
   const urutLainnya = [...p.lainnya.filter((k) => sisa.includes(k)), ...sisa.filter((k) => !p.lainnya.includes(k))];
