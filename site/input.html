@@ -116,7 +116,7 @@ const KUNCI_DRAF = "draf_input_v1";
 const SATUAN = { kg: ["kg", "ons", "gram"], liter: ["liter", "ml"] };
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 const meta = await pasangKerangka("input.html").catch(() => null);
 if (meta?.url_repo) document.getElementById("tautan-unggah").href = `${meta.url_repo}/upload/main/data/masuk/harga`;

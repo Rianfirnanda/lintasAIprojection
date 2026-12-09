@@ -83,8 +83,13 @@ test("menu navigasi: e-Form UAT muncul di semua peran (dropdown Laporan atau tau
   for (const peran of ["petugas", "operator"]) {
     assert.deepEqual(grupLaporan(peran), ["uat.html"], `${peran} harus menampilkan tautan langsung e-Form UAT di navbar`);
   }
-  // Bahkan dengan izin pribadi terbatas, e-Form UAT tetap tampil di navbar
-  assert.deepEqual(grupLaporan("petugas", ["input.html"]), ["uat.html"]);
+  // Bahkan dengan izin pribadi terbatas (tersimpan di Firestore), e-Form UAT tetap tampil di navbar untuk semua 6 peran
+  for (const peran of Object.keys(PERAN)) {
+    const isi = grupLaporan(peran, ["harga.html"]);
+    assert.ok(isi.includes("uat.html"), `${peran} dengan izin terbatas harus tetap menampilkan uat.html`);
+    const isiKosong = grupLaporan(peran, []);
+    assert.ok(isiKosong.includes("uat.html"), `${peran} dengan izin kosong harus tetap menampilkan uat.html`);
+  }
 });
 
 test("halaman uat.html memuat kepanjangan UAT dan bebas badge status koneksi", async () => {

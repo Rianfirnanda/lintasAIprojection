@@ -1,6 +1,6 @@
 // Service worker: formulir input tetap berfungsi tanpa sinyal (wilayah blank spot).
 // Versi cache: diganti otomatis dengan kode commit saat situs terbit (pipeline.yml), jadi tiap terbitan memakai cache baru.
-const CACHE = "lintas-benteng-v34";
+const CACHE = "lintas-benteng-v35";
 const ASET = [
   "input.html", "masuk.html", "assets/app.css", "assets/tema-awal.js", "assets/app.js", "assets/gerak.js", "assets/kehadiran.js", "assets/galat-klien.js", "assets/status-layanan.js", "assets/akses.js", "assets/peran.js", "assets/dashboard.js", "assets/gambar-komoditas.js", "assets/selisih.js", "assets/rincian.js", "assets/kiriman.js", "assets/firebase-klien.js", "vendor/firebase/firebase.js", "vendor/firebase/firebase-bersama.js", "assets/logo-bps.png", "assets/logo-takar-pangan.webp", "assets/logo-lintas-benteng.webp", "assets/logo-takar-pangan-lengkap.webp", "assets/ikon-64.png", "assets/ikon-192.png", "manifest.webmanifest",
   "data/master.json", "data/meta.json",
