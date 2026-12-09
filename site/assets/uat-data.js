@@ -143,3 +143,52 @@ export function barisCSV(h) {
 
 export const KOLOM_CSV = ["id", "penguji", "instansi", "jabatan", "peran_uji", "tanggal_uji", "perangkat", "peramban", "skor_kemudahan", "nps",
   "kesimpulan", "jenis", "kode", "butir", "nilai", "catatan"];
+
+/**
+ * Ringkasan rekap seluruh kiriman UAT untuk panel Administrator:
+ * total responden, sebaran per peran, rata-rata skor kemudahan pakai, dan persentase kelayakan.
+ */
+export function ringkasRekapUat(daftar) {
+  const list = Array.isArray(daftar) ? daftar : [];
+  const perPeran = {};
+  const skorValid = [];
+  let layak = 0;
+  let layakCatatan = 0;
+  let belumLayak = 0;
+  for (const d of list) {
+    const p = d?.peran_uji || "lainnya";
+    perPeran[p] = (perPeran[p] || 0) + 1;
+    const s = skorSUS(d?.skor);
+    if (s != null) skorValid.push(s);
+    if (d?.kesimpulan === "layak") layak += 1;
+    else if (d?.kesimpulan === "layak_dengan_catatan") layakCatatan += 1;
+    else if (d?.kesimpulan === "belum_layak") belumLayak += 1;
+  }
+  const total = list.length;
+  const rataSkor = skorValid.length ? Math.round((skorValid.reduce((a, b) => a + b, 0) / skorValid.length) * 10) / 10 : null;
+  const persenLayak = total ? Math.round(((layak + layakCatatan) / total) * 1000) / 10 : null;
+  const persenLayakPenuh = total ? Math.round((layak / total) * 1000) / 10 : null;
+  return { total, perPeran, rataSkor, layak, layakCatatan, belumLayak, persenLayak, persenLayakPenuh };
+}
+
+export const KOLOM_REKAP_CSV = [
+  "waktu", "id", "penguji", "instansi", "jabatan", "peran_uji", "kontak", "tanggal_uji", "perangkat", "browser",
+  "lulus", "sebagian", "gagal", "tidak_diuji", "skor_kemudahan", "nps", "kesimpulan", "kendala", "saran",
+];
+
+/** Ubah daftar seluruh responden UAT menjadi baris CSV rekap (1 baris per responden). */
+export function barisRekapCSV(daftar) {
+  return (Array.isArray(daftar) ? daftar : []).map((d) => {
+    const skn = Object.values(d?.skenario || {});
+    const hitung = (h) => skn.filter((x) => x?.hasil === h).length;
+    const waktu = d?.diterima instanceof Date ? d.diterima.toISOString() : (d?.diterima || d?.tanggal_uji || "");
+    return {
+      waktu, id: d?.id_klien || d?.id || "", penguji: d?.penguji || "", instansi: d?.instansi || "",
+      jabatan: d?.jabatan || "", peran_uji: d?.peran_uji || "", kontak: d?.kontak || "",
+      tanggal_uji: d?.tanggal_uji || "", perangkat: d?.perangkat || "", browser: d?.peramban || "",
+      lulus: hitung("lulus"), sebagian: hitung("sebagian"), gagal: hitung("gagal"), tidak_diuji: hitung("tidak_diuji"),
+      skor_kemudahan: skorSUS(d?.skor) ?? "", nps: d?.nps ?? "", kesimpulan: d?.kesimpulan || "",
+      kendala: d?.kendala || "", saran: d?.saran || "",
+    };
+  });
+}

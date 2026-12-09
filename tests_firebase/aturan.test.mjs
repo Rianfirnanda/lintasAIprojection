@@ -146,6 +146,7 @@ test("koleksi lain di luar lbp_ tidak dibuka oleh aturan ini", async () => {
 test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, dan dokumen tidak bisa diubah", async () => {
   await isi("t1", { email: "t1@contoh.go.id", nama: "T", status: "aktif", peran: "tpid", halaman: null });
   await isi("t2", { email: "t2@contoh.go.id", nama: "T2", status: "aktif", peran: "tpid", halaman: null });
+  await isi("p1", { email: "p1@contoh.go.id", nama: "Pengelola", status: "aktif", peran: "analis", halaman: ["pengguna.html"] });
   await isi("w1", { email: "w1@contoh.go.id", nama: "W", status: "menunggu", peran: null, halaman: null });
   await adminAktif();
   const uat = (uid, id) => ({
@@ -161,5 +162,9 @@ test("UAT e-Form: akun aktif non-admin bisa kirim, akun menunggu tidak, dan doku
   await assertFails(deleteDoc(ref));
   await assertSucceeds(getDoc(ref));
   await assertFails(getDoc(doc(db("t2", "t2@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertFails(getDocs(collection(db("t2", "t2@contoh.go.id"), "lbp_uat")));
+  await assertFails(getDoc(doc(db("p1", "p1@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertFails(getDocs(collection(db("p1", "p1@contoh.go.id"), "lbp_uat")));
   await assertSucceeds(getDoc(doc(db("adm", "adm@contoh.go.id"), "lbp_uat", "u-1")));
+  await assertSucceeds(getDocs(collection(db("adm", "adm@contoh.go.id"), "lbp_uat")));
 });

@@ -4,7 +4,8 @@
 import { pasangKerangka, esc, unduhTeks, keCSV } from "./app.js";
 import { sesi, PERAN, URUT_PERAN, peranAktif } from "./akses.js";
 import {
-  HASIL, SKALA_MAKS, SUS, ASPEK, TEKS_KESIMPULAN, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV, KOLOM_CSV,
+  HASIL, SKALA_MAKS, SUS, ASPEK, TEKS_KESIMPULAN, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId,
+  barisCSV, KOLOM_CSV, ringkasRekapUat, barisRekapCSV, KOLOM_REKAP_CSV,
 } from "./uat-data.js";
 
 const meta = await pasangKerangka("uat.html");
@@ -263,3 +264,89 @@ $("u-riwayat-isi").addEventListener("click", async (e) => {
 ketKirim();
 tampilkan();
 gambarRiwayat();
+
+/* ---------- rekap hasil UAT khusus Administrator */
+const adalahAdmin = peranAktif() === "admin";
+const panelRekap = $("u-rekap");
+if (!adalahAdmin) {
+  panelRekap?.remove();
+} else if (panelRekap) {
+  panelRekap.hidden = false;
+  document.querySelector(".uat-langkah")?.insertAdjacentHTML("beforeend", '<a href="#u-rekap"><b>5</b>Rekap Admin</a>');
+  const filterPeran = $("u-rekap-filter");
+  filterPeran.innerHTML = '<option value="">Semua peran</option>'
+    + URUT_PERAN.map((p) => `<option value="${p}">${esc(PERAN[p].nama)}</option>`).join("");
+
+  let semuaRekap = [];
+  const formatWaktuRekap = (d) => {
+    const t = d.diterima instanceof Date ? d.diterima : d.diterima ? new Date(d.diterima) : null;
+    if (t && !Number.isNaN(t.getTime())) {
+      return t.toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+    return d.tanggal_uji || "–";
+  };
+
+  function gambarRekapAdmin() {
+    const pilih = filterPeran.value;
+    const baris = pilih ? semuaRekap.filter((d) => d.peran_uji === pilih) : semuaRekap;
+    const r = ringkasRekapUat(baris);
+    const semuaRingkas = ringkasRekapUat(semuaRekap);
+    $("u-rekap-ringkas").innerHTML = `
+      <div class="uat-rekap-kpi"><span>Total responden</span><b>${r.total}</b><small>${pilih ? `dari ${semuaRingkas.total} total kiriman` : "dari seluruh peran"}</small></div>
+      <div class="uat-rekap-kpi"><span>Rata-rata skor kemudahan</span><b>${r.rataSkor == null ? "–" : r.rataSkor}</b><small>${r.rataSkor == null ? "belum ada skor" : `dari 100 · ${sebutanSkor(r.rataSkor)}`}</small></div>
+      <div class="uat-rekap-kpi"><span>Persentase kelayakan</span><b>${r.persenLayak == null ? "–" : `${r.persenLayak}%`}</b><small>${r.total ? `${r.layak} layak · ${r.layakCatatan} dgn catatan · ${r.belumLayak} belum` : "belum ada data"}</small></div>
+      <div class="uat-rekap-kpi"><span>Layak penuh</span><b>${r.persenLayakPenuh == null ? "–" : `${r.persenLayakPenuh}%`}</b><small>${r.layak} dari ${r.total} responden</small></div>`;
+    $("u-rekap-peran").innerHTML = URUT_PERAN.map((p) => `<span class="uat-rekap-pil">${esc(PERAN[p].nama)} <b>${semuaRingkas.perPeran[p] || 0}</b></span>`).join("");
+    $("u-rekap-csv").disabled = baris.length === 0;
+    $("u-rekap-isi").innerHTML = baris.length
+      ? baris.map((d) => {
+          const skor = skorSUS(d.skor);
+          const catatan = [d.kendala ? `<b>Kendala:</b> ${esc(d.kendala)}` : "", d.saran ? `<b>Saran:</b> ${esc(d.saran)}` : ""].filter(Boolean).join("<br>") || '<span class="meta-kecil">–</span>';
+          const lencana = d.kesimpulan === "layak" ? "baik" : d.kesimpulan === "belum_layak" ? "tinggi" : "sedang";
+          return `<tr>
+            <td>${esc(formatWaktuRekap(d))}</td>
+            <td><b>${esc(d.penguji || "–")}</b>${d.jabatan ? `<br><small class="meta-kecil">${esc(d.jabatan)}</small>` : ""}</td>
+            <td>${esc(d.instansi || "–")}</td>
+            <td>${esc(PERAN[d.peran_uji]?.nama || d.peran_uji || "–")}</td>
+            <td class="angka">${esc(skor == null ? "–" : String(skor))}</td>
+            <td><span class="lencana ${lencana}">${esc(TEKS_KESIMPULAN[d.kesimpulan] || "–")}</span></td>
+            <td class="uat-rekap-catatan">${catatan}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="7" class="meta-kecil">${pilih ? "Belum ada kiriman untuk peran yang dipilih." : "Belum ada kiriman UAT yang tercatat."}</td></tr>`;
+  }
+
+  filterPeran.addEventListener("change", gambarRekapAdmin);
+  $("u-rekap-csv").addEventListener("click", () => {
+    const pilih = filterPeran.value;
+    const baris = pilih ? semuaRekap.filter((d) => d.peran_uji === pilih) : semuaRekap;
+    if (!baris.length) return;
+    const akhiran = pilih ? `-${pilih}` : "-semua";
+    unduhTeks(`rekap-uat${akhiran}-${hariIni()}.csv`, keCSV(KOLOM_REKAP_CSV, barisRekapCSV(baris)));
+  });
+
+  if (lewatFirebase) {
+    $("u-rekap-ket").textContent = "Memuat seluruh kiriman responden dari Firestore secara langsung (khusus Administrator).";
+    import("./kiriman.js").then(({ pantauUatAdmin, pesanKiriman }) => pantauUatAdmin(
+      (daftar) => {
+        semuaRekap = daftar;
+        $("u-rekap-galat").hidden = true;
+        $("u-rekap-ket").textContent = `Menampilkan seluruh kiriman responden dari Firestore (${daftar.length} kiriman).`;
+        gambarRekapAdmin();
+      },
+      (err) => {
+        const g = $("u-rekap-galat");
+        g.textContent = `Gagal memuat rekap UAT: ${pesanKiriman(err)}`;
+        g.hidden = false;
+      },
+    ));
+  } else {
+    $("u-rekap-ket").textContent = "Mode lokal tanpa Firebase: menampilkan kiriman yang tersimpan di perangkat ini. Setelah tersambung Firebase, panel ini otomatis membaca seluruh responden dari Firestore.";
+    const muatLokal = () => {
+      semuaRekap = antrean().slice().reverse().map((x) => ({ ...x.data, diterima: new Date(x.waktu) }));
+      gambarRekapAdmin();
+    };
+    muatLokal();
+    form.addEventListener("submit", () => setTimeout(muatLokal, 50));
+  }
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SKENARIO, SUS, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV } from "../site/assets/uat-data.js";
+import { SKENARIO, SUS, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV, ringkasRekapUat, barisRekapCSV, KOLOM_REKAP_CSV } from "../site/assets/uat-data.js";
 import { PERAN, HALAMAN_UAT, halamanPeran, menuPeran, bolehAkses } from "../site/assets/akses.js";
 
 const jawab = (fn) => Object.fromEntries(SUS.map((b, i) => [b.id, fn(i)]));
@@ -112,18 +112,59 @@ test("menu navigasi: e-Form UAT muncul di semua peran (dropdown Laporan atau tau
   }
 });
 
-test("halaman uat.html memuat kepanjangan UAT, skala 1–10 responsif, kiriman 1–10, dan bebas badge status", async () => {
+test("halaman uat.html memuat kepanjangan UAT, label akrab, skala 1–10 responsif, kiriman 1–10, dan panel rekap khusus admin", async () => {
   const fs = await import("node:fs");
   const html = fs.readFileSync(new URL("../site/uat.html", import.meta.url), "utf8");
   const js = fs.readFileSync(new URL("../site/assets/uat.js", import.meta.url), "utf8");
   const css = fs.readFileSync(new URL("../site/assets/uat.css", import.meta.url), "utf8");
   const kiriman = fs.readFileSync(new URL("../site/assets/kiriman.js", import.meta.url), "utf8");
+  const rules = fs.readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
   assert.match(html, /<title>e-Form UAT \(User Acceptance Testing\)/);
   assert.match(html, /<h1>e-Form UAT \(User Acceptance Testing\)<\/h1>/);
+  assert.match(html, /Kontak \(Email atau WhatsApp\)/);
+  assert.match(html, /<label>Browser<input/);
+  assert.doesNotMatch(html, /surel|Peramban/);
   assert.match(html, /<b>10<\/b> = sangat setuju/);
+  assert.match(html, /id="u-rekap"[^>]*hidden/);
+  assert.match(html, /Unduh Rekap Semua \(CSV\)/);
+  assert.match(js, /const adalahAdmin = peranAktif\(\) === "admin"/);
+  assert.match(js, /panelRekap\?\.remove\(\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(5,/);
   assert.match(kiriman, /Math\.min\(10,/);
+  assert.match(kiriman, /export async function pantauUatAdmin/);
+  assert.match(rules, /match \/lbp_uat\/\{id\}\s*\{\s*allow read: if \(masuk\(\) && resource\.data\.oleh_uid == request\.auth\.uid\) \|\| adminAktif\(\);/);
   assert.doesNotMatch(html, /uat-status/);
   assert.doesNotMatch(js, /uat-status|Tersambung ke Firestore/);
   assert.doesNotMatch(css, /\.uat-status/);
+});
+
+test("ringkasRekapUat dan barisRekapCSV menghitung ringkasan dan ekspor seluruh responden", () => {
+  const kosong = ringkasRekapUat([]);
+  assert.equal(kosong.total, 0);
+  assert.equal(kosong.rataSkor, null);
+  assert.equal(kosong.persenLayak, null);
+
+  const data = [
+    { ...lengkap(), id_klien: "u1", peran_uji: "tpid", skor: jawab(() => 9), kesimpulan: "layak", skenario: { s01: { hasil: "lulus" }, s02: { hasil: "gagal" } }, peramban: "Chrome 130", kendala: "lambat", saran: "percepat" },
+    { ...lengkap(), id_klien: "u2", peran_uji: "petugas", skor: jawab(() => 7), kesimpulan: "layak_dengan_catatan", skenario: { s01: { hasil: "sebagian" } }, peramban: "Safari 18" },
+    { ...lengkap(), id_klien: "u3", peran_uji: "tpid", skor: jawab(() => 5), kesimpulan: "belum_layak", skenario: {} },
+  ];
+  const r = ringkasRekapUat(data);
+  assert.equal(r.total, 3);
+  assert.equal(r.perPeran.tpid, 2);
+  assert.equal(r.perPeran.petugas, 1);
+  assert.equal(r.rataSkor, 70);
+  assert.equal(r.layak, 1);
+  assert.equal(r.layakCatatan, 1);
+  assert.equal(r.belumLayak, 1);
+  assert.equal(r.persenLayak, 66.7);
+  assert.equal(r.persenLayakPenuh, 33.3);
+
+  const csv = barisRekapCSV(data);
+  assert.equal(csv.length, 3);
+  assert.equal(csv[0].skor_kemudahan, 90);
+  assert.equal(csv[0].lulus, 1);
+  assert.equal(csv[0].gagal, 1);
+  assert.equal(csv[0].browser, "Chrome 130");
+  assert.ok(KOLOM_REKAP_CSV.includes("browser") && KOLOM_REKAP_CSV.includes("skor_kemudahan"));
 });

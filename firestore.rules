@@ -291,9 +291,9 @@ service cloud.firestore {
 
     // Hasil uji penerimaan pengguna (UAT) e-Form oleh pengguna akhir. Semua akun aktif boleh mengirim (penguji bisa
     // TPID atau peran non-admin lain, jadi tidak dibatasi izin halaman). ID dokumen = id_klien. Tidak bisa diubah atau
-    // dihapus. Dibaca pemiliknya, admin, atau pengelola akun.
+    // dihapus. Dibaca pemiliknya atau Administrator.
     match /lbp_uat/{id} {
-      allow read: if (masuk() && resource.data.oleh_uid == request.auth.uid) || adminAktif() || kelolaPengguna();
+      allow read: if (masuk() && resource.data.oleh_uid == request.auth.uid) || adminAktif();
       allow create: if aktif()
         && baru().keys().hasAll(['id_klien', 'penguji', 'tanggal_uji', 'skenario', 'skor', 'kesimpulan', 'oleh_uid', 'diterima', 'diperbarui'])
         && baru().keys().hasOnly(['id_klien', 'penguji', 'tanggal_uji', 'skenario', 'skor', 'kesimpulan', 'oleh_uid', 'diterima', 'diperbarui',

@@ -108,3 +108,18 @@
   .uat-skor { justify-items: start; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .uat * { transition: none !important; } }
+
+/* panel rekap hasil UAT (khusus Administrator) */
+.uat-rekap { border-top: 2px solid var(--aksen); }
+.uat-filter-peran { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+.uat-filter-peran select { width: auto; min-width: 170px; padding: 7px 10px; }
+.uat-rekap-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.uat-rekap-kpi { padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius-kecil); background: var(--surface-2); display: grid; gap: 2px; }
+.uat-rekap-kpi span { font-size: 0.76rem; color: var(--muted); }
+.uat-rekap-kpi b { font-size: 1.5rem; line-height: 1.15; color: var(--ink); }
+.uat-rekap-kpi small { font-size: 0.76rem; color: var(--ink-2); }
+.uat-rekap-peran { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.uat-rekap-pil { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface-2); font-size: 0.78rem; color: var(--ink-2); }
+.uat-rekap-pil b { color: var(--ink); }
+.uat-rekap-catatan { max-width: 320px; font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.uat-rekap-catatan b { color: var(--ink); }

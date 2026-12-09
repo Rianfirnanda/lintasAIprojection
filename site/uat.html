@@ -45,7 +45,7 @@
         <label>Instansi atau unit kerja<input type="text" id="u-instansi" maxlength="100" placeholder="mis. Bappeda, Disperindag, BPS, KPw BI"></label>
         <label>Jabatan<input type="text" id="u-jabatan" maxlength="80"></label>
         <label>Peran saat menguji<select id="u-peran"></select></label>
-        <label>Kontak (surel atau WhatsApp)<input type="text" id="u-kontak" maxlength="100" inputmode="email"></label>
+        <label>Kontak (Email atau WhatsApp)<input type="text" id="u-kontak" maxlength="100" inputmode="email"></label>
         <label>Tanggal uji<input type="date" id="u-tanggal" required></label>
         <label>Perangkat yang dipakai<select id="u-perangkat">
           <option value="laptop">Laptop atau komputer</option>
@@ -53,7 +53,7 @@
           <option value="tablet">Tablet</option>
           <option value="layar_rapat">Layar rapat atau videotron</option>
         </select></label>
-        <label>Peramban<input type="text" id="u-peramban" maxlength="80"></label>
+        <label>Browser<input type="text" id="u-peramban" maxlength="80"></label>
       </div>
     </section>
 
@@ -109,6 +109,30 @@
   <section class="kartu uat-kartu" id="u-riwayat" aria-labelledby="j-riwayat" hidden>
     <div class="kartu-kepala"><div><h2 id="j-riwayat">Kiriman Anda di perangkat ini</h2><p>Kiriman yang belum sampai akan dicoba lagi saat Anda menekan <em>Kirim ulang</em>.</p></div></div>
     <div class="gulir-tabel"><table><thead><tr><th>Waktu</th><th>Penguji</th><th class="angka">Skor</th><th>Kesimpulan</th><th>Status</th><th></th></tr></thead><tbody id="u-riwayat-isi"></tbody></table></div>
+  </section>
+
+  <section class="kartu uat-kartu uat-rekap" id="u-rekap" aria-labelledby="j-rekap" hidden>
+    <div class="kartu-kepala">
+      <div>
+        <h2 id="j-rekap">Rekap Hasil e-Form UAT (Khusus Administrator)</h2>
+        <p id="u-rekap-ket">Ringkasan dan daftar seluruh kiriman responden dari semua peran.</p>
+      </div>
+      <div class="baris-kontrol">
+        <label class="uat-filter-peran"><span>Filter peran</span><select id="u-rekap-filter"></select></label>
+        <button class="tombol utama-aksi" type="button" id="u-rekap-csv">Unduh Rekap Semua (CSV)</button>
+      </div>
+    </div>
+    <div class="pesan galat" id="u-rekap-galat" role="alert" hidden></div>
+    <div class="uat-rekap-ringkas" id="u-rekap-ringkas"></div>
+    <div class="uat-rekap-peran" id="u-rekap-peran"></div>
+    <div class="gulir-tabel">
+      <table>
+        <thead>
+          <tr><th>Waktu</th><th>Penguji</th><th>Instansi</th><th>Peran</th><th class="angka">Skor</th><th>Kesimpulan</th><th>Kendala &amp; Saran</th></tr>
+        </thead>
+        <tbody id="u-rekap-isi"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 

@@ -239,3 +239,15 @@ export async function kirimUat(h) {
     if (!ada?.exists()) throw e;
   }
 }
+
+/**
+ * Pantau seluruh kiriman e-Form UAT dari Firestore (lbp_uat), urut terbaru.
+ * Hanya diizinkan untuk peran Administrator oleh aturan Firestore. Mengembalikan fungsi berhenti.
+ */
+export async function pantauUatAdmin(saatBerubah, saatGagal = () => {}) {
+  const { fb, db } = await siap();
+  const q = fb.query(fb.collection(db, "lbp_uat"), fb.orderBy("diterima", "desc"), fb.limit(500));
+  return fb.onSnapshot(q, (snap) => saatBerubah(snap.docs.map((d) => ({
+    id: d.id, ...d.data(), diterima: jam(d.data().diterima),
+  }))), saatGagal);
+}
