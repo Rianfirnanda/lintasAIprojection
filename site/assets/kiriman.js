@@ -222,7 +222,7 @@ export async function kirimUat(h) {
   const skenario = Object.fromEntries(Object.entries(h.skenario || {}).slice(0, 30)
     .map(([k, v]) => [teks(k, 20), { hasil: teks(v?.hasil, 20), catatan: teks(v?.catatan, 300) }]));
   const skor = Object.fromEntries(Object.entries(h.skor || {}).slice(0, 15)
-    .map(([k, v]) => [teks(k, 20), Math.max(1, Math.min(5, Math.round(Number(v) || 0)))]));
+    .map(([k, v]) => [teks(k, 20), Math.max(1, Math.min(10, Math.round(Number(v) || 0)))]));
   const data = {
     id_klien: h.id_klien, penguji: teks(h.penguji, 80), instansi: teks(h.instansi, 100), jabatan: teks(h.jabatan, 80),
     peran_uji: teks(h.peran_uji, 30), kontak: teks(h.kontak, 100), perangkat: teks(h.perangkat, 40), peramban: teks(h.peramban, 80),

@@ -4,13 +4,13 @@
 import { pasangKerangka, esc, unduhTeks, keCSV } from "./app.js";
 import { sesi, PERAN, URUT_PERAN, peranAktif } from "./akses.js";
 import {
-  HASIL, SKENARIO, SUS, ASPEK, TEKS_KESIMPULAN, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV, KOLOM_CSV,
+  HASIL, SKALA_MAKS, SUS, ASPEK, TEKS_KESIMPULAN, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV, KOLOM_CSV,
 } from "./uat-data.js";
 
 const meta = await pasangKerangka("uat.html");
 const pengguna = sesi();
 const lewatFirebase = meta?.login === "firebase" && pengguna?.sumber === "firebase";
-const KUNCI_DRAF = `lintas-uat-draf-v1:${pengguna?.id || "tamu"}`;
+const KUNCI_DRAF = `lintas-uat-draf-v2:${pengguna?.id || "tamu"}`;
 const KUNCI_ANTREAN = "lintas-uat-kiriman-v1";
 
 const $ = (id) => document.getElementById(id);
@@ -45,7 +45,12 @@ let isi = { ...awal(), ...baca(KUNCI_DRAF, {}) };
 /* ---------- pembangun tampilan */
 $("u-peran").innerHTML = URUT_PERAN.map((p) => `<option value="${p}">${esc(PERAN[p].nama)}</option>`).join("");
 
-$("u-daftar").innerHTML = SKENARIO.map((s) => `
+let daftarAktif = [];
+function gambarSkenario(peran) {
+  daftarAktif = skenarioUntukPeran(peran);
+  const namaPeran = PERAN[peran]?.nama || "pengguna";
+  $("u-ket-skenario").textContent = `Daftar skenario di bawah disesuaikan otomatis untuk peran ${namaPeran} (${daftarAktif.length} skenario). Buka halaman yang disebut, ikuti langkahnya, lalu pilih hasilnya.`;
+  $("u-daftar").innerHTML = daftarAktif.map((s) => `
   <li class="uat-skn" data-id="${s.id}">
     <div class="uat-skn-kepala">
       <div>
@@ -58,15 +63,23 @@ $("u-daftar").innerHTML = SKENARIO.map((s) => `
     </fieldset>
     <input type="text" class="uat-skn-catatan" data-catatan="${s.id}" maxlength="300" placeholder="Catatan singkat (wajib bila Sebagian atau Gagal)" aria-label="Catatan untuk ${esc(s.judul)}" hidden>
   </li>`).join("");
+  for (const s of daftarAktif) {
+    const h = isi.skenario[s.id];
+    const r = form.querySelector(`input[name="h-${s.id}"][value="${h?.hasil}"]`);
+    if (r) r.checked = true;
+    form.querySelector(`[data-catatan="${s.id}"]`).value = h?.catatan || "";
+  }
+  $("u-dari").textContent = `/ ${daftarAktif.length}`;
+}
 
+const ANGKA_SKALA = Array.from({ length: SKALA_MAKS }, (_, i) => i + 1);
 const skala = (b) => `<div class="uat-butir"><span id="t-${b.id}">${esc(b.teks)}</span>
   <fieldset class="uat-skala" aria-labelledby="t-${b.id}"><legend>${esc(b.teks)}</legend>
-    ${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="n-${b.id}" value="${n}"><span>${n}</span></label>`).join("")}
+    ${ANGKA_SKALA.map((n) => `<label><input type="radio" name="n-${b.id}" value="${n}"><span>${n}</span></label>`).join("")}
   </fieldset></div>`;
 $("u-likert").innerHTML = SUS.map(skala).join("");
 $("u-aspek").innerHTML = ASPEK.map(skala).join("");
 $("u-nps").innerHTML = Array.from({ length: 11 }, (_, n) => `<label><input type="radio" name="nps" value="${n}"><span>${n}</span></label>`).join("");
-$("u-dari").textContent = `/ ${SKENARIO.length}`;
 
 /* ---------- isi tampilan dari keadaan, dan sebaliknya */
 const TEKS = { penguji: "u-nama", instansi: "u-instansi", jabatan: "u-jabatan", peran_uji: "u-peran", kontak: "u-kontak",
@@ -74,12 +87,8 @@ const TEKS = { penguji: "u-nama", instansi: "u-instansi", jabatan: "u-jabatan", 
 
 function tampilkan() {
   for (const [k, id] of Object.entries(TEKS)) $(id).value = isi[k] ?? "";
-  for (const s of SKENARIO) {
-    const h = isi.skenario[s.id];
-    const r = form.querySelector(`input[name="h-${s.id}"][value="${h?.hasil}"]`);
-    if (r) r.checked = true;
-    form.querySelector(`[data-catatan="${s.id}"]`).value = h?.catatan || "";
-  }
+  gambarSkenario(isi.peran_uji);
+  for (const r of form.querySelectorAll('input[type="radio"]:not([name^="h-"])')) r.checked = false;
   for (const b of [...SUS, ...ASPEK]) {
     const r = form.querySelector(`input[name="n-${b.id}"][value="${isi.skor[b.id]}"]`);
     if (r) r.checked = true;
@@ -93,10 +102,10 @@ function tampilkan() {
 
 function baca_isian() {
   for (const [k, id] of Object.entries(TEKS)) isi[k] = $(id).value;
-  isi.skenario = {};
-  for (const s of SKENARIO) {
+  for (const s of daftarAktif) {
     const r = form.querySelector(`input[name="h-${s.id}"]:checked`);
     if (r) isi.skenario[s.id] = { hasil: r.value, catatan: form.querySelector(`[data-catatan="${s.id}"]`).value.trim() };
+    else delete isi.skenario[s.id];
   }
   isi.skor = {};
   for (const b of [...SUS, ...ASPEK]) {
@@ -110,9 +119,9 @@ function baca_isian() {
 
 /** Perbarui kemajuan, skor, hitungan huruf, dan kotak catatan skenario. */
 function segarkan() {
-  const diisi = jumlahDiisi(isi.skenario);
+  const diisi = jumlahDiisi(isi.skenario, daftarAktif);
   $("u-diisi").textContent = String(diisi);
-  $("u-bar").style.width = `${Math.round((diisi / SKENARIO.length) * 100)}%`;
+  $("u-bar").style.width = `${daftarAktif.length ? Math.round((diisi / daftarAktif.length) * 100) : 0}%`;
   for (const li of document.querySelectorAll(".uat-skn")) {
     const h = isi.skenario[li.dataset.id]?.hasil || "";
     li.dataset.hasil = h;
@@ -138,7 +147,13 @@ const simpanDraf = () => {
     $("u-draf").textContent = ok ? `Draf tersimpan di perangkat ini pukul ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}.` : "Draf tidak bisa disimpan: penyimpanan perangkat diblokir.";
   }, 400);
 };
-const saatBerubah = () => { baca_isian(); segarkan(); simpanDraf(); $("u-galat").hidden = true; };
+const saatBerubah = (e) => {
+  baca_isian();
+  if (e?.target?.id === "u-peran") gambarSkenario(isi.peran_uji);
+  segarkan();
+  simpanDraf();
+  $("u-galat").hidden = true;
+};
 form.addEventListener("input", saatBerubah);
 form.addEventListener("change", saatBerubah);
 
@@ -184,16 +199,18 @@ function tampilkanGalat(daftar) {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   baca_isian();
-  // Skenario Sebagian atau Gagal wajib bercatatan supaya tim pengembang tahu apa yang terjadi.
-  const tanpaCatatan = SKENARIO.filter((s) => ["sebagian", "gagal"].includes(isi.skenario[s.id]?.hasil) && !isi.skenario[s.id].catatan);
-  const masalah = periksa(isi);
+  // Hanya kirim dan periksa skenario yang tampil untuk peran terpilih.
+  const skenarioAktif = Object.fromEntries(daftarAktif.filter((s) => isi.skenario[s.id]).map((s) => [s.id, isi.skenario[s.id]]));
+  const tanpaCatatan = daftarAktif.filter((s) => ["sebagian", "gagal"].includes(skenarioAktif[s.id]?.hasil) && !skenarioAktif[s.id].catatan);
+  const dataUji = { ...isi, skenario: skenarioAktif };
+  const masalah = periksa(dataUji, daftarAktif);
   if (tanpaCatatan.length) masalah.push(`Beri catatan singkat untuk skenario yang Sebagian atau Gagal: ${tanpaCatatan.map((s) => s.judul).join("; ")}.`);
   if (masalah.length) return tampilkanGalat(masalah);
 
   const tombol = $("u-kirim");
   tombol.disabled = true;
   tombol.textContent = "Mengirim…";
-  const data = { ...isi, id_klien: buatId(pengguna?.id), nps: isi.nps };
+  const data = { ...dataUji, id_klien: buatId(pengguna?.id), nps: isi.nps };
   const catat = { waktu: Date.now(), data, status: "lokal" };
   if (lewatFirebase) {
     const h = await kirimKeFirestore(data);

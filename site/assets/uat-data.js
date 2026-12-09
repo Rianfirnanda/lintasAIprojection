@@ -1,5 +1,6 @@
-// Isi e-Form UAT: daftar skenario uji, pernyataan kemudahan pakai, dan perhitungannya.
+// Isi e-Form UAT: daftar skenario uji, pernyataan kemudahan pakai (skala 1–10), dan perhitungannya.
 // Dipisah dari tampilan (uat.js) supaya bisa diuji tanpa browser (tests_js/uat.test.mjs).
+import { halamanPeran } from "./akses.js";
 
 export const HASIL = [
   ["lulus", "Lulus"],
@@ -8,7 +9,9 @@ export const HASIL = [
   ["tidak_diuji", "Tidak diuji"],
 ];
 
-/** Skenario dari sudut pandang pengguna akhir. `halaman` mengarah ke halaman yang diuji. */
+export const SKALA_MAKS = 10;
+
+/** Skenario dari sudut pandang pengguna akhir. `halaman` mengarah ke halaman yang diuji dan dipakai untuk menyaring per peran. */
 export const SKENARIO = [
   { id: "s01", judul: "Masuk dan melihat beranda sesuai peran", halaman: "masuk.html", label: "Masuk",
     langkah: "Masuk dengan akun Google, lalu lihat Beranda.", harapan: "Berhasil masuk, nama dan peran Anda tampil benar, dan Beranda sesuai tugas Anda." },
@@ -38,23 +41,39 @@ export const SKENARIO = [
     langkah: "Ajukan satu pertanyaan tentang harga, mis. \"Kenapa harga cabai naik?\".", harapan: "Jawaban relevan, bahasanya mudah, dan sumbernya jelas." },
   { id: "s14", judul: "Memahami istilah di Kamus Data", halaman: "kamus.html", label: "Kamus",
     langkah: "Cari satu istilah yang belum Anda kenal.", harapan: "Arti istilah jelas dan memakai bahasa sehari-hari." },
+  { id: "s15", judul: "Mencatat harga harian di pasar", halaman: "input.html", label: "Catat Harga",
+    langkah: "Buka Catat Harga, pilih pasar, isi harga satu komoditas, lalu simpan atau kirim.", harapan: "Formulir mudah diisi di ponsel, dan data tersimpan aman meski sinyal lemah." },
+  { id: "s16", judul: "Memeriksa dan memvalidasi mutu data", halaman: "kualitas.html", label: "Cek Data",
+    langkah: "Buka Cek Data, periksa antrean observasi atau unggah berkas, lalu simpan keputusan.", harapan: "Temuan anomali jelas dan keputusan terima/tolak tersimpan dengan benar." },
+  { id: "s17", judul: "Memantau asal data dan AI Data Finder", halaman: "sumber.html", label: "Sumber",
+    langkah: "Buka Sumber, lihat status sumber data serta kandidat sumber baru.", harapan: "Status pembaruan sumber jelas dan mudah dinilai." },
+  { id: "s18", judul: "Mengelola akun, peran, dan hak akses", halaman: "pengguna.html", label: "Pengguna",
+    langkah: "Buka Pengguna, lihat daftar akun serta matriks hak akses per peran.", harapan: "Peran, status akun, dan hak akses mudah diatur serta dipantau." },
+  { id: "s19", judul: "Mengatur sistem dan menjalankan pembaruan", halaman: "pengaturan.html", label: "Pengaturan",
+    langkah: "Buka Pengaturan, tinjau tab konfigurasi dan status sambungan sistem.", harapan: "Pengaturan tertata rapi dan tombol pembaruan mudah ditemukan." },
 ];
 
-/** Pernyataan kemudahan pakai (System Usability Scale, versi bahasa Indonesia). Bernomor ganjil positif, genap negatif. */
+/** Skenario uji yang sesuai dengan hak akses peran terpilih (mengacu pada akses.js). */
+export function skenarioUntukPeran(peran) {
+  const boleh = halamanPeran(peran, null);
+  return SKENARIO.filter((s) => boleh.has(s.halaman));
+}
+
+/** 10 pernyataan kemudahan pakai (semua bernada positif, skala 1–10; semakin besar semakin baik). */
 export const SUS = [
-  { id: "sus1", teks: "Saya ingin memakai sistem ini secara rutin." },
-  { id: "sus2", teks: "Saya merasa sistem ini terlalu rumit." },
+  { id: "sus1", teks: "Saya ingin memakai sistem ini secara rutin untuk mendukung pekerjaan saya." },
+  { id: "sus2", teks: "Alur dan struktur sistem ini terasa sederhana serta tidak rumit." },
   { id: "sus3", teks: "Saya merasa sistem ini mudah dipakai." },
-  { id: "sus4", teks: "Saya butuh bantuan orang teknis untuk bisa memakai sistem ini." },
-  { id: "sus5", teks: "Saya merasa fitur-fitur dalam sistem ini tersusun dengan baik." },
-  { id: "sus6", teks: "Saya merasa ada terlalu banyak hal yang tidak konsisten di sistem ini." },
-  { id: "sus7", teks: "Saya kira kebanyakan orang akan cepat belajar memakai sistem ini." },
-  { id: "sus8", teks: "Saya merasa sistem ini membingungkan." },
+  { id: "sus4", teks: "Saya dapat memakai sistem ini secara mandiri tanpa bantuan orang teknis." },
+  { id: "sus5", teks: "Fitur-fitur dalam sistem ini tersusun dengan baik dan saling terhubung." },
+  { id: "sus6", teks: "Tampilan dan istilah di berbagai halaman terasa konsisten." },
+  { id: "sus7", teks: "Saya yakin kebanyakan orang akan cepat belajar memakai sistem ini." },
+  { id: "sus8", teks: "Navigasi dan penyajian informasi di sistem ini jelas, tidak membingungkan." },
   { id: "sus9", teks: "Saya merasa percaya diri saat memakai sistem ini." },
-  { id: "sus10", teks: "Saya harus belajar banyak hal dulu sebelum bisa memakai sistem ini." },
+  { id: "sus10", teks: "Saya bisa langsung memakai sistem ini tanpa perlu banyak pelatihan sebelumnya." },
 ];
 
-/** Penilaian per aspek (1 sampai 5). */
+/** Penilaian per aspek (skala 1–10). */
 export const ASPEK = [
   { id: "asp_bahasa", teks: "Bahasa dan istilah mudah dimengerti." },
   { id: "asp_tampilan", teks: "Tampilan nyaman dilihat dan rapi, juga di ponsel." },
@@ -64,36 +83,36 @@ export const ASPEK = [
 export const KESIMPULAN = ["layak", "layak_dengan_catatan", "belum_layak"];
 export const TEKS_KESIMPULAN = { layak: "Layak dipakai", layak_dengan_catatan: "Layak dengan catatan", belum_layak: "Belum layak" };
 
-/** Skor SUS 0 sampai 100; null bila ada pernyataan yang belum dijawab. */
+/** Skor kemudahan pakai 10 sampai 100 (jumlah langsung dari 10 pernyataan positif skala 1–10); null bila belum lengkap. */
 export function skorSUS(skor) {
   let jumlah = 0;
-  for (let i = 0; i < SUS.length; i++) {
-    const r = Number(skor?.[SUS[i].id]);
-    if (!Number.isInteger(r) || r < 1 || r > 5) return null;
-    jumlah += i % 2 === 0 ? r - 1 : 5 - r;
+  for (const b of SUS) {
+    const r = Number(skor?.[b.id]);
+    if (!Number.isInteger(r) || r < 1 || r > SKALA_MAKS) return null;
+    jumlah += r;
   }
-  return Math.round(jumlah * 2.5 * 10) / 10;
+  return jumlah;
 }
 
-/** Sebutan skor: baik (>= 68, rata-rata SUS), cukup (>= 50), selain itu kurang. */
+/** Sebutan skor (rentang 10–100): baik (>= 70), cukup (>= 50), selain itu kurang. */
 export function sebutanSkor(nilai) {
   if (nilai == null) return "";
-  return nilai >= 68 ? "baik" : nilai >= 50 ? "cukup" : "kurang";
+  return nilai >= 70 ? "baik" : nilai >= 50 ? "cukup" : "kurang";
 }
 
-/** Jumlah skenario yang sudah dipilih hasilnya. */
-export function jumlahDiisi(skenario) {
-  return SKENARIO.filter((s) => HASIL.some(([k]) => k === skenario?.[s.id]?.hasil)).length;
+/** Jumlah skenario yang sudah dipilih hasilnya dari daftar skenario aktif. */
+export function jumlahDiisi(skenario, daftar = SKENARIO) {
+  return daftar.filter((s) => HASIL.some(([k]) => k === skenario?.[s.id]?.hasil)).length;
 }
 
 /** Daftar hal yang masih kurang sebelum boleh dikirim. Kosong berarti siap. */
-export function periksa(h) {
+export function periksa(h, daftar = h.peran_uji ? skenarioUntukPeran(h.peran_uji) : SKENARIO) {
   const m = [];
   if (!String(h.penguji || "").trim()) m.push("Isi nama lengkap penguji.");
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(h.tanggal_uji || "")) m.push("Isi tanggal uji.");
-  const diisi = jumlahDiisi(h.skenario);
+  const diisi = jumlahDiisi(h.skenario, daftar);
   if (diisi === 0) m.push("Pilih hasil untuk minimal satu skenario.");
-  if (skorSUS(h.skor) === null) m.push("Jawab semua 10 pernyataan kemudahan pakai.");
+  if (skorSUS(h.skor) === null) m.push("Jawab semua 10 pernyataan kemudahan pakai (skala 1–10).");
   if (!KESIMPULAN.includes(h.kesimpulan)) m.push("Pilih kesimpulan: layak, layak dengan catatan, atau belum layak.");
   if ((h.kesimpulan === "belum_layak" || h.kesimpulan === "layak_dengan_catatan") && !String(h.kendala || "").trim() && !String(h.saran || "").trim()) {
     m.push("Tuliskan kendala atau saran untuk kesimpulan yang Anda pilih.");
@@ -107,14 +126,15 @@ export function buatId(uid = "") {
   return `uat-${String(uid).slice(0, 8)}-${acak}`.slice(0, 80);
 }
 
-/** Salinan CSV: satu baris per skenario ditambah ringkasan. */
+/** Salinan CSV: satu baris per skenario sesuai peran ditambah nilai, kendala, dan saran. */
 export function barisCSV(h) {
   const skor = skorSUS(h.skor);
+  const daftar = h.peran_uji ? skenarioUntukPeran(h.peran_uji) : SKENARIO;
   const dasar = {
     id: h.id_klien, penguji: h.penguji, instansi: h.instansi, jabatan: h.jabatan, peran_uji: h.peran_uji, tanggal_uji: h.tanggal_uji,
     perangkat: h.perangkat, peramban: h.peramban, skor_kemudahan: skor ?? "", nps: h.nps ?? "", kesimpulan: h.kesimpulan || "",
   };
-  const baris = SKENARIO.map((s) => ({ ...dasar, jenis: "skenario", kode: s.id, butir: s.judul, nilai: h.skenario?.[s.id]?.hasil || "", catatan: h.skenario?.[s.id]?.catatan || "" }));
+  const baris = daftar.map((s) => ({ ...dasar, jenis: "skenario", kode: s.id, butir: s.judul, nilai: h.skenario?.[s.id]?.hasil || "", catatan: h.skenario?.[s.id]?.catatan || "" }));
   SUS.concat(ASPEK).forEach((b) => baris.push({ ...dasar, jenis: "nilai", kode: b.id, butir: b.teks, nilai: h.skor?.[b.id] ?? "", catatan: "" }));
   baris.push({ ...dasar, jenis: "kendala", kode: "kendala", butir: "Kendala yang dialami", nilai: "", catatan: h.kendala || "" });
   baris.push({ ...dasar, jenis: "saran", kode: "saran", butir: "Saran perbaikan", nilai: "", catatan: h.saran || "" });

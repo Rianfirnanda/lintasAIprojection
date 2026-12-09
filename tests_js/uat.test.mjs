@@ -1,27 +1,46 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SKENARIO, SUS, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV } from "../site/assets/uat-data.js";
-import { PERAN, HALAMAN_UAT, menuPeran, bolehAkses } from "../site/assets/akses.js";
+import { SKENARIO, SUS, skenarioUntukPeran, skorSUS, sebutanSkor, jumlahDiisi, periksa, buatId, barisCSV } from "../site/assets/uat-data.js";
+import { PERAN, HALAMAN_UAT, halamanPeran, menuPeran, bolehAkses } from "../site/assets/akses.js";
 
 const jawab = (fn) => Object.fromEntries(SUS.map((b, i) => [b.id, fn(i)]));
 const lengkap = () => ({
-  penguji: "Penguji Uji", tanggal_uji: "2026-12-09", skenario: { s01: { hasil: "lulus", catatan: "" } },
-  skor: jawab((i) => (i % 2 === 0 ? 5 : 1)), kesimpulan: "layak", kendala: "", saran: "",
+  penguji: "Penguji Uji", peran_uji: "tpid", tanggal_uji: "2026-12-09", skenario: { s01: { hasil: "lulus", catatan: "" } },
+  skor: jawab(() => 10), kesimpulan: "layak", kendala: "", saran: "",
 });
 
-test("skor kemudahan pakai: jawaban terbaik 100, terburuk 0, tengah 50", () => {
-  assert.equal(skorSUS(jawab((i) => (i % 2 === 0 ? 5 : 1))), 100);
-  assert.equal(skorSUS(jawab((i) => (i % 2 === 0 ? 1 : 5))), 0);
-  assert.equal(skorSUS(jawab(() => 3)), 50);
-  assert.equal(skorSUS({ sus1: 5 }), null);
-  assert.equal(skorSUS(jawab(() => 6)), null);
+test("skor kemudahan pakai (skala 1–10 positif): semua 10 -> 100, semua 1 -> 10, semua 5 -> 50", () => {
+  assert.equal(skorSUS(jawab(() => 10)), 100);
+  assert.equal(skorSUS(jawab(() => 1)), 10);
+  assert.equal(skorSUS(jawab(() => 5)), 50);
+  assert.equal(skorSUS(jawab((i) => i + 1)), 55);
+  assert.equal(skorSUS({ sus1: 10 }), null);
+  assert.equal(skorSUS(jawab(() => 0)), null);
+  assert.equal(skorSUS(jawab(() => 11)), null);
 });
 
 test("sebutan skor", () => {
   assert.equal(sebutanSkor(80), "baik");
+  assert.equal(sebutanSkor(70), "baik");
   assert.equal(sebutanSkor(55), "cukup");
-  assert.equal(sebutanSkor(20), "kurang");
+  assert.equal(sebutanSkor(35), "kurang");
   assert.equal(sebutanSkor(null), "");
+});
+
+test("skenario uji otomatis difilter sesuai hak akses tiap peran di akses.js", () => {
+  for (const peran of Object.keys(PERAN)) {
+    const daftar = skenarioUntukPeran(peran);
+    const boleh = halamanPeran(peran, null);
+    assert.ok(daftar.length > 0, `${peran} harus memiliki minimal satu skenario`);
+    for (const s of daftar) assert.ok(boleh.has(s.halaman), `${peran} tidak boleh melihat skenario ${s.id} (${s.halaman})`);
+  }
+  assert.ok(skenarioUntukPeran("petugas").some((s) => s.halaman === "input.html"));
+  assert.ok(!skenarioUntukPeran("petugas").some((s) => s.halaman === "pengaturan.html"));
+  assert.ok(skenarioUntukPeran("operator").some((s) => s.halaman === "kualitas.html"));
+  assert.ok(!skenarioUntukPeran("masyarakat").some((s) => s.halaman === "dasbor.html"));
+  assert.ok(skenarioUntukPeran("tpid").some((s) => s.halaman === "kebijakan.html"));
+  assert.ok(!skenarioUntukPeran("tpid").some((s) => s.halaman === "pengguna.html"));
+  assert.equal(skenarioUntukPeran("admin").length, SKENARIO.length);
 });
 
 test("skenario punya ID unik dan tidak melebihi batas aturan Firestore (30)", () => {
@@ -48,10 +67,11 @@ test("ID kiriman unik dan muat di ID dokumen (80)", () => {
   assert.ok(a.length <= 80);
 });
 
-test("salinan CSV memuat semua skenario, nilai, kendala, dan saran", () => {
+test("salinan CSV memuat skenario sesuai peran, nilai skala 1–10, kendala, dan saran", () => {
   const baris = barisCSV({ ...lengkap(), id_klien: "x", kendala: "k", saran: "s" });
-  assert.equal(baris.filter((b) => b.jenis === "skenario").length, SKENARIO.length);
+  assert.equal(baris.filter((b) => b.jenis === "skenario").length, skenarioUntukPeran("tpid").length);
   assert.equal(baris.filter((b) => b.jenis === "nilai").length, SUS.length + 3);
+  assert.equal(baris[0].skor_kemudahan, 100);
   assert.ok(baris.some((b) => b.jenis === "kendala" && b.catatan === "k"));
 });
 
@@ -92,13 +112,17 @@ test("menu navigasi: e-Form UAT muncul di semua peran (dropdown Laporan atau tau
   }
 });
 
-test("halaman uat.html memuat kepanjangan UAT dan bebas badge status koneksi", async () => {
+test("halaman uat.html memuat kepanjangan UAT, skala 1–10 responsif, kiriman 1–10, dan bebas badge status", async () => {
   const fs = await import("node:fs");
   const html = fs.readFileSync(new URL("../site/uat.html", import.meta.url), "utf8");
   const js = fs.readFileSync(new URL("../site/assets/uat.js", import.meta.url), "utf8");
   const css = fs.readFileSync(new URL("../site/assets/uat.css", import.meta.url), "utf8");
+  const kiriman = fs.readFileSync(new URL("../site/assets/kiriman.js", import.meta.url), "utf8");
   assert.match(html, /<title>e-Form UAT \(User Acceptance Testing\)/);
   assert.match(html, /<h1>e-Form UAT \(User Acceptance Testing\)<\/h1>/);
+  assert.match(html, /<b>10<\/b> = sangat setuju/);
+  assert.match(css, /grid-template-columns:\s*repeat\(5,/);
+  assert.match(kiriman, /Math\.min\(10,/);
   assert.doesNotMatch(html, /uat-status/);
   assert.doesNotMatch(js, /uat-status|Tersambung ke Firestore/);
   assert.doesNotMatch(css, /\.uat-status/);
